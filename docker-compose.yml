@@ -1,0 +1,77 @@
+# Local infrastructure only:   docker compose up -d postgres
+# Full stack:                  docker compose --profile app up -d --build   (needs .env; the API refuses to start without JWT_SECRET_KEY and DATA_PROTECTION_KEY)
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sms_enterprise
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sms_enterprise"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=sms_enterprise;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      JwtSettings__SecretKey: ${JWT_SECRET_KEY:-}
+      JwtSettings__Issuer: ${JWT_ISSUER:-sms-api}
+      JwtSettings__Audience: ${JWT_AUDIENCE:-sms-clients}
+      DocumentSigning__SecretKey: ${DOCUMENT_SIGNING_KEY:-}
+      DocumentSigning__PreviousKeys__0: ${DOCUMENT_SIGNING_PREVIOUS_KEY:-}
+      Security__DataProtectionKey: ${DATA_PROTECTION_KEY:-}
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Bootstrap__AdminPassword: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      Database__MigrateOnStartup: ${MIGRATE_ON_STARTUP:-true}
+      # Traffic reaches the API through the portals' nginx on the compose network.
+      # Only the portals' nginx (on this compose network) may set X-Forwarded-For, so per-IP rate limits see real client IPs.
+      Security__TrustForwardedHeaders: "true"
+      Security__KnownNetworks__0: ${COMPOSE_NETWORK_CIDR:-172.16.0.0/12}
+    volumes:
+      - api_keys:/data/keys
+      - api_uploads:/app/Storage/Uploads
+
+  student-portal:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/portal.Dockerfile
+      args:
+        APP: student-portal
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+  staff-portal:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/portal.Dockerfile
+      args:
+        APP: staff-portal
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3001:80"
+
+volumes:
+  postgres_data:
+  api_keys:
+  api_uploads:

@@ -1,0 +1,45 @@
+# .NET & Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+build.log
+infra.log
+api.log
+
+# Node & Package Managers
+node_modules/
+.pnpm-store/
+dist/
+dist-ssr/
+*.local
+
+# Turborepo
+.turbo/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Runtime artefacts and secrets
+*.log
+err.log
+out.log
+.nuget/
+backend/src/SMS.API/App_Data/
+backend/src/SMS.API/uploads/
+
+# Local caches and logs
+.nuget/
+*.log
+
+# Runtime data (keys, uploaded student files)
+backend/src/SMS.API/App_Data/
+backend/src/SMS.API/Storage/Uploads/

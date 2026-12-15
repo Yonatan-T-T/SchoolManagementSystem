@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: dotnet restore backend/SMS.sln
+      - run: dotnet build backend/SMS.sln --no-restore -c Release
+      - run: dotnet test backend/SMS.sln --no-build -c Release
+      - name: Migration is in sync with the model
+        working-directory: backend
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/SMS.Infrastructure --startup-project src/SMS.Infrastructure
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check-types
+      - run: pnpm build
