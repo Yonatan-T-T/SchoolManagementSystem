@@ -43,3 +43,6 @@ backend/src/SMS.API/uploads/
 # Runtime data (keys, uploaded student files)
 backend/src/SMS.API/App_Data/
 backend/src/SMS.API/Storage/Uploads/
+
+# Database backups (contain student data)
+backups/

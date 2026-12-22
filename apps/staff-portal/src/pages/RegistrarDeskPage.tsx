@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Card, Button, Input, Modal, Select, Textarea, Badge, useToast } from "@sms/ui";
 import {
+  useInstitution,
   useRegistrarStudentsPage,
   useRegistrarStudentTranscript,
   useSetAcademicStandingMutation,
@@ -23,17 +24,21 @@ import { AdmissionsDesk } from "./AdmissionsDesk";
 import { AdvisorAssignment } from "./AdvisorAssignment";
 import { TransferCreditDesk } from "./TransferCreditDesk";
 import { DocumentRevoke } from "./DocumentRevoke";
+import { SchoolSignInPanel } from "./SchoolSignInPanel";
 
 const STANDINGS: AcademicStanding[] = ["GoodStanding", "AcademicProbation", "Suspended", "Dismissed"];
 
 export const RegistrarDeskPage: React.FC = () => {
   const { toast } = useToast();
+  const institution = useInstitution();
+  const { words } = institution;
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 25;
   const students = useRegistrarStudentsPage({ search: q || undefined }, page, PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil((students.data?.total ?? 0) / PAGE_SIZE));
+  type Row = NonNullable<typeof students.data>["items"][number];
   const [changePage, setChangePage] = useState(1);
   const changes = useGradeChangeRequests(changePage);
   const semesters = useSemesters();
@@ -71,6 +76,10 @@ export const RegistrarDeskPage: React.FC = () => {
       toast.error(getApiErrorMessage(e));
     }
   };
+  const admittedMessage = (typed: string) =>
+    typed.trim()
+      ? `${words.student} admitted. They were emailed a link to set their password.`
+      : `${words.student} admitted. Print their sign-in slip under Sign-in and guardians once they are placed in a class.`;
   const close = () => {
     setMode(null);
     setTarget(null);
@@ -80,11 +89,11 @@ export const RegistrarDeskPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <Card
-        title="Student records"
+        title={`${words.student} records`}
         subtitle="Search by name, number or email"
         action={
           <Button variant="primary" size="sm" onClick={() => setAdmitting(true)}>
-            Admit student
+            Admit {words.student.toLowerCase()}
           </Button>
         }
       >
@@ -97,7 +106,7 @@ export const RegistrarDeskPage: React.FC = () => {
           }}
         >
           <div className="flex-1">
-            <Input placeholder="Search students…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input placeholder={`Search ${words.students.toLowerCase()}…`} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <Button type="submit" variant="outline">
             Search
@@ -108,10 +117,10 @@ export const RegistrarDeskPage: React.FC = () => {
           error={students.isError}
           rows={students.data?.items}
           rowKey={(s) => s.studentId}
-          empty="No students match."
+          empty={`No ${words.students.toLowerCase()} match.`}
           columns={[
             {
-              header: "Student",
+              header: words.student,
               cell: (s) => (
                 <>
                   <span className="font-medium">{s.fullName}</span>
@@ -120,9 +129,14 @@ export const RegistrarDeskPage: React.FC = () => {
                 </>
               ),
             },
-            { header: "Program", cell: (s) => s.programName },
-            { header: "GPA", cell: (s) => <span className="font-mono">{s.cumulativeGpa.toFixed(2)}</span> },
-            { header: "Standing", cell: (s) => standingBadge(s.academicStanding) },
+            { header: words.program, cell: (s) => s.programName },
+            // GPA and academic standing are university measures; K-12 results come with report cards.
+            ...(institution.isK12
+              ? []
+              : [
+                  { header: "GPA", cell: (s: Row) => <span className="font-mono">{s.cumulativeGpa.toFixed(2)}</span> },
+                  { header: "Standing", cell: (s: Row) => standingBadge(s.academicStanding) },
+                ]),
             {
               header: "Holds",
               cell: (s) => (
@@ -137,20 +151,24 @@ export const RegistrarDeskPage: React.FC = () => {
               header: "",
               cell: (s) => (
                 <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => setTranscriptFor(s.studentId)}>
-                    Transcript
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setTarget(s);
-                      setMode("standing");
-                      setStandingValue(s.academicStanding);
-                    }}
-                  >
-                    Standing
-                  </Button>
+                  {institution.has("Transcript") && (
+                    <Button size="sm" variant="outline" onClick={() => setTranscriptFor(s.studentId)}>
+                      Transcript
+                    </Button>
+                  )}
+                  {institution.has("AcademicStanding") && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setTarget(s);
+                        setMode("standing");
+                        setStandingValue(s.academicStanding);
+                      }}
+                    >
+                      Standing
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -172,7 +190,7 @@ export const RegistrarDeskPage: React.FC = () => {
           ]}
         />
         <div className="flex items-center justify-between pt-3 text-xs text-slate-600 dark:text-slate-400">
-          <span>{students.data?.total ?? 0} {students.data?.total === 1 ? "student" : "students"}</span>
+          <span>{students.data?.total ?? 0} {(students.data?.total === 1 ? words.student : words.students).toLowerCase()}</span>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
             <span>Page {page} of {totalPages}</span>
@@ -181,7 +199,10 @@ export const RegistrarDeskPage: React.FC = () => {
         </div>
       </Card>
 
-      <Card title="Grade change requests" subtitle="Requested by instructors after grades were locked">
+      <Card
+        title={institution.isK12 ? "Mark change requests" : "Grade change requests"}
+        subtitle={institution.isK12 ? "Asked for by teachers after marks were submitted. Approving applies the new marks; an approved report card follows." : "Requested by instructors after grades were locked"}
+      >
         <DataTable
           loading={changes.isLoading}
           error={changes.isError}
@@ -196,7 +217,7 @@ export const RegistrarDeskPage: React.FC = () => {
               header: "Change",
               cell: (c) => (
                 <span className="font-mono">
-                  {c.oldScore} ({c.oldGrade}) → {c.newScore} ({c.newGrade})
+                  {institution.isK12 ? `${c.oldGrade} → ${c.newGrade}` : `${c.oldScore} (${c.oldGrade}) → ${c.newScore} (${c.newGrade})`}
                 </span>
               ),
             },
@@ -237,6 +258,8 @@ export const RegistrarDeskPage: React.FC = () => {
         />
       </Card>
 
+      {/* A school's results are posted by the principal's approval (Results), not published by semester. */}
+      {institution.has("LetterGrades") && (
       <Card title="Publish semester grades" subtitle="Makes submitted grades visible to students">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-64">
@@ -266,6 +289,7 @@ export const RegistrarDeskPage: React.FC = () => {
           </Button>
         </div>
       </Card>
+      )}
 
       <Modal
         isOpen={mode !== null}
@@ -337,7 +361,7 @@ export const RegistrarDeskPage: React.FC = () => {
       <Modal
         isOpen={admitting}
         onClose={() => setAdmitting(false)}
-        title="Admit student"
+        title={`Admit ${words.student.toLowerCase()}`}
         footer={
           <>
             <Button variant="outline" size="sm" onClick={() => setAdmitting(false)}>Cancel</Button>
@@ -345,13 +369,15 @@ export const RegistrarDeskPage: React.FC = () => {
               variant="primary"
               size="sm"
               isLoading={admit.isPending}
-              disabled={!aFirst.trim() || !aLast.trim() || !aEmail.includes("@") || !aProgram}
+              // A school pupil may have no email: they sign in with their student ID and a sign-in slip from the office.
+              disabled={!aFirst.trim() || !aLast.trim() || (institution.isK12 ? !!aEmail.trim() && !aEmail.includes("@") : !aEmail.includes("@")) || !aProgram}
               onClick={() =>
                 run(async () => {
-                  await admit.mutateAsync({ firstName: aFirst.trim(), lastName: aLast.trim(), email: aEmail.trim(), programId: aProgram, admissionDate: aDate });
+                  const email = aEmail.trim();
+                  await admit.mutateAsync({ firstName: aFirst.trim(), lastName: aLast.trim(), email: email || null, programId: aProgram, admissionDate: aDate });
                   setAdmitting(false);
                   setAFirst(""); setALast(""); setAEmail(""); setAProgram("");
-                }, "Student admitted. They were emailed a link to set their password.")
+                }, admittedMessage(aEmail))
               }
             >
               Admit
@@ -364,8 +390,13 @@ export const RegistrarDeskPage: React.FC = () => {
             <Input label="First name" value={aFirst} onChange={(e) => setAFirst(e.target.value)} />
             <Input label="Last name" value={aLast} onChange={(e) => setALast(e.target.value)} />
           </div>
-          <Input label="Email" type="email" value={aEmail} onChange={(e) => setAEmail(e.target.value)} />
-          <Select label="Program" value={aProgram} onChange={(e) => setAProgram(e.target.value)}>
+          <Input label={institution.isK12 ? "Email (optional)" : "Email"} type="email" value={aEmail} onChange={(e) => setAEmail(e.target.value)} />
+          {institution.isK12 && (
+            <p className="text-xs text-slate-500">
+              Pupils without an email sign in with their student ID. Print their sign-in slip under Sign-in and guardians once they are placed in a class.
+            </p>
+          )}
+          <Select label={words.program} value={aProgram} onChange={(e) => setAProgram(e.target.value)}>
             <option value="">Select…</option>
             {(programs.data ?? []).map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
           </Select>
@@ -414,11 +445,12 @@ export const RegistrarDeskPage: React.FC = () => {
           </div>
         )}
       </Modal>
+      {institution.has("SchoolSignIn") && <SchoolSignInPanel />}
       <DocumentRevoke />
-      <TransferCreditDesk />
-      <AdvisorAssignment />
+      {institution.has("TransferCredit") && <TransferCreditDesk />}
+      {institution.has("Advising") && <AdvisorAssignment />}
       <AdmissionsDesk />
-      <GraduationDesk />
+      {institution.has("DegreeAudit") && <GraduationDesk />}
     </div>
   );
 };

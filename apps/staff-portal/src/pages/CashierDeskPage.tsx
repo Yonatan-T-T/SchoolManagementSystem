@@ -46,7 +46,7 @@ export const CashierDeskPage: React.FC = () => {
   };
 
   const d = daily.data;
-  const cur = d?.currency ?? "USD";
+  const cur = d?.currency ?? "ETB";
 
   return (
     <div className="space-y-6">
