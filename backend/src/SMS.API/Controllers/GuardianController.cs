@@ -44,6 +44,18 @@ public class GuardianController : SmsControllerBase
     public async Task<IActionResult> Attendance(Guid studentId) =>
         Ok(await _mediator.Send(new SMS.Application.Features.Attendance.GetStudentAttendanceQuery(await Linked(studentId))));
 
+    [HttpGet("children/{studentId:guid}/class")]
+    public async Task<ActionResult<SMS.Application.Features.Classes.PupilClassStatusDto>> Class(Guid studentId) =>
+        Ok(await _mediator.Send(new SMS.Application.Features.Classes.GetPupilClassQuery(await Linked(studentId))));
+
+    [HttpGet("children/{studentId:guid}/report-cards")]
+    public async Task<ActionResult<SMS.Application.Features.SchoolResults.ReportCardListDto>> ReportCards(Guid studentId) =>
+        Ok(await _mediator.Send(new SMS.Application.Features.SchoolResults.ListReportCardsQuery(await Linked(studentId))));
+
+    [HttpGet("children/{studentId:guid}/report-cards/{semesterId:guid}")]
+    public async Task<ActionResult<SMS.Application.Features.SchoolResults.ReportCardDto>> ReportCard(Guid studentId, Guid semesterId) =>
+        Ok(await _mediator.Send(new SMS.Application.Features.SchoolResults.GetReportCardQuery(await Linked(studentId), semesterId)));
+
     [HttpGet("children/{studentId:guid}/degree-audit")]
     public async Task<IActionResult> DegreeAudit(Guid studentId) =>
         Ok(await _mediator.Send(new SMS.Application.Features.DegreeAudit.GetDegreeAuditQuery(await Linked(studentId))));

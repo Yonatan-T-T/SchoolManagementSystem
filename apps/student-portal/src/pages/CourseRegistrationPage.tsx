@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Card, Badge, Button, ResponsiveDataView, useToast } from "@sms/ui";
+import { Card, Badge, Button, ResponsiveDataView, useToast, formatMoney } from "@sms/ui";
 import {
   Trash2,
   AlertTriangle,
@@ -166,7 +166,7 @@ export const CourseRegistrationPage: React.FC<CourseRegistrationPageProps> = ({
                   : "text-emerald-700 dark:text-emerald-400 font-bold font-mono tabular-nums"
               }
             >
-              Tuition Impact: +${dynamicTuitionImpact.toFixed(2)}
+              Tuition Impact: +{formatMoney(dynamicTuitionImpact)}
             </span>
           </div>
 

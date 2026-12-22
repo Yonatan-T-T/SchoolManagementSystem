@@ -50,7 +50,7 @@ export const FamilyAccessCard: React.FC = () => {
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {list.data!.map((g) => (
             <li key={g.linkId} className="py-2 flex items-center justify-between text-sm">
-              <span>{g.fullName} <span className="text-slate-500">· {g.relationship} · {g.email}</span></span>
+              <span>{g.fullName} <span className="text-slate-500">· {g.relationship} · {g.email ?? g.phoneSignIn}</span></span>
               <Button
                 size="sm"
                 variant="outline"

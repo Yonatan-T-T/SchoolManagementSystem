@@ -26,7 +26,7 @@ export const VerifyPage: React.FC<{ code: string }> = ({ code }) => {
                 {v.valid ? <ShieldCheck className="h-6 w-6 text-emerald-700" /> : <ShieldAlert className="h-6 w-6 text-rose-600" />}
                 <div>
                   <p className={`font-semibold ${v.valid ? "text-emerald-700" : "text-rose-700"}`}>{v.message}</p>
-                  {v.type && <Badge variant="neutral">{v.type}</Badge>}
+                  {v.type && <Badge variant="neutral">{v.type === "ReportCard" ? "Report card" : v.type === "EnrollmentLetter" ? "Enrolment letter" : v.type}</Badge>}
                 </div>
               </div>
               {v.valid && v.facts && (

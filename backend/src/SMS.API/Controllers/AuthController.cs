@@ -60,6 +60,15 @@ public class AuthController : ControllerBase
         return Ok(new { message = "Password updated. You can sign in now." });
     }
 
+    /// <summary>First sign-in with a school sign-in slip: replaces the one-time password with the person's own.</summary>
+    [HttpPost("first-sign-in")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+    public async Task<IActionResult> FirstSignIn([FromBody] CompleteFirstSignInCommand request)
+    {
+        await _mediator.Send(request);
+        return Ok(new { message = "Your password is set. Sign in with it now." });
+    }
+
     [HttpPost("login")]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
@@ -70,13 +79,22 @@ public class AuthController : ControllerBase
         string? deviceFingerprint = Request.Headers["User-Agent"].ToString();
 
         var command = new LoginCommand(
-            request.Email,
+            request.Login ?? request.Email ?? string.Empty,
             request.Password,
             request.MfaCode,
             ipAddress,
             deviceFingerprint);
 
         var result = await _mediator.Send(command);
+
+        if (result.RequiresPasswordChange)
+        {
+            return Ok(new
+            {
+                requiresPasswordChange = true,
+                message = "Choose your own password to finish signing in."
+            });
+        }
 
         if (result.RequiresMfa)
         {
@@ -93,7 +111,7 @@ public class AuthController : ControllerBase
         {
             accessToken = result.AccessToken,
             expiresInMinutes = result.ExpiresInMinutes,
-            user = WithEnforcement(result.User)
+            user = WithEnforcement(result.User!)
         });
     }
 
@@ -125,7 +143,7 @@ public class AuthController : ControllerBase
             {
                 accessToken = result.AccessToken,
                 expiresInMinutes = result.ExpiresInMinutes,
-                user = WithEnforcement(result.User)
+                user = WithEnforcement(result.User!)
             });
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
@@ -242,5 +260,6 @@ public class AuthController : ControllerBase
     }
 }
 
-public record LoginRequest(string Email, string Password, string? MfaCode = null);
+/// <param name="Login">Email, a pupil's student ID or a guardian's phone number. <c>Email</c> is the older name for the same field.</param>
+public record LoginRequest(string? Email, string Password, string? MfaCode = null, string? Login = null);
 public record VerifyMfaRequest(string Secret, string Code);

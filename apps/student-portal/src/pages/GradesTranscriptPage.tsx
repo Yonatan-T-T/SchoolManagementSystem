@@ -15,11 +15,14 @@ import type { StudentProfile, AcademicGrade } from "../types/student";
 interface GradesTranscriptPageProps {
   student: StudentProfile;
   grades: AcademicGrade[];
+  /** K-12 school: marks only (no GPA, credits, standing, letter grades or transcript); report cards come later. */
+  isK12?: boolean;
 }
 
 export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
   student,
   grades,
+  isK12 = false,
 }) => {
   const { toast } = useToast();
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
@@ -50,7 +53,8 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* GPA & Standing Summary Bar */}
+      {/* GPA & Standing Summary Bar (university only) */}
+      {!isK12 && (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
           <div className="flex items-center justify-between">
@@ -78,7 +82,7 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
             {student.totalCreditsEarned} Credits
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            53.3% toward 120 graduation requirement
+            {Math.min(100, Math.round((student.totalCreditsEarned / 120) * 100))}% toward the 120-credit graduation requirement
           </p>
         </div>
 
@@ -93,16 +97,18 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
             {student.academicStanding.replace(/([a-z])([A-Z])/g, "$1 $2")}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Eligible for Dean's Honor Roll & Research Fellowship
+            {student.hasActiveAcademicHold || student.hasActiveFinancialHold ? "A hold is active on your record" : "No holds on your record"}
           </p>
         </div>
       </div>
+      )}
 
       {/* Gradebook Card */}
       <Card
-        title="Official Academic Record & Gradebook"
+        title={isK12 ? "Marks" : "Official Academic Record & Gradebook"}
         subtitle="Continuous Assessment (40%) + Final Examination (60%) = Term Score"
         action={
+          isK12 ? undefined : (
           <Button
             variant={student.hasActiveFinancialHold ? "outline" : "primary"}
             size="sm"
@@ -111,9 +117,10 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
           >
             <ShieldCheck className="mr-1.5 h-4 w-4" /> Issue Official Sealed Transcript
           </Button>
+          )
         }
       >
-        {student.hasActiveFinancialHold && (
+        {student.hasActiveFinancialHold && !isK12 && (
           <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 p-4 flex items-center gap-3 dark:border-rose-900/60 dark:bg-rose-950/40">
             <AlertTriangle className="h-5 w-5 text-rose-600 dark:text-rose-400 flex-shrink-0" />
             <p className="text-xs text-rose-700 dark:text-rose-300">
@@ -127,7 +134,7 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
           data={grades as unknown as Record<string, unknown>[]}
           columns={[
             {
-              header: "Course Code",
+              header: isK12 ? "Code" : "Course Code",
               accessorKey: "courseCode",
               cell: (row) => (
                 <span className="font-bold text-slate-900 dark:text-white">
@@ -136,7 +143,7 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
               ),
             },
             {
-              header: "Course Title",
+              header: isK12 ? "Subject" : "Course Title",
               accessorKey: "courseTitle",
               cell: (row) => (
                 <span className="font-medium text-slate-800 dark:text-slate-200">
@@ -171,24 +178,28 @@ export const GradesTranscriptPage: React.FC<GradesTranscriptPageProps> = ({
                 </span>
               ),
             },
-            {
-              header: "Letter Grade",
-              accessorKey: "letterGrade",
-              cell: (row) => (
-                <Badge variant="success">{String(row.letterGrade)}</Badge>
-              ),
-            },
-            {
-              header: "Grade Points",
-              accessorKey: "gradePoints",
-              cell: (row) => (
-                <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono tabular-nums">
-                  {Number(row.gradePoints).toFixed(2)}
-                </span>
-              ),
-            },
+            ...(isK12
+              ? []
+              : [
+                  {
+                    header: "Letter Grade",
+                    accessorKey: "letterGrade",
+                    cell: (row: Record<string, unknown>) => (
+                      <Badge variant="success">{String(row.letterGrade)}</Badge>
+                    ),
+                  },
+                  {
+                    header: "Grade Points",
+                    accessorKey: "gradePoints",
+                    cell: (row: Record<string, unknown>) => (
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono tabular-nums">
+                        {Number(row.gradePoints).toFixed(2)}
+                      </span>
+                    ),
+                  },
+                ]),
           ]}
-          searchPlaceholder="Search grades by course code or title..."
+          searchPlaceholder={isK12 ? "Search marks by subject..." : "Search grades by course code or title..."}
         />
       </Card>
 

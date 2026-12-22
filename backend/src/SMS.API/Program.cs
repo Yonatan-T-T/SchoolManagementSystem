@@ -45,6 +45,12 @@ builder.Services.AddDataProtection()
 
     if (!builder.Environment.IsDevelopment() && jwtSecret.Contains(DevJwtMarker, StringComparison.Ordinal))
         throw new InvalidOperationException("The development JWT signing key must not be used outside Development.");
+
+    // The simulated gateway's anonymous "complete" endpoint credits student accounts without any money moving.
+    // It must never be reachable on a real installation.
+    if (!builder.Environment.IsDevelopment() &&
+        string.Equals(builder.Configuration["Payments:Mode"], "Simulated", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Payments:Mode=Simulated is only allowed in Development. Use Disabled until a real gateway is configured.");
 }
 
 // Add Layers
@@ -56,6 +62,9 @@ builder.Services.AddControllers()
     });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplicationServices();
+// University or K-12. Read only on the very first start; afterwards the school type stored in the database wins.
+builder.Services.Configure<SMS.Application.Common.Institution.InstitutionOptions>(
+    builder.Configuration.GetSection(SMS.Application.Common.Institution.InstitutionOptions.SectionName));
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 // Configure JWT Authentication
@@ -238,10 +247,13 @@ builder.Services.AddRateLimiter(options =>
         httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
 
+    // JwtBearer maps the "sub" claim to ClaimTypes.NameIdentifier on the way in, so read that first. Reading "sub" alone
+    // returned null for everyone and put every signed-in user into one shared bucket.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.User.Identity?.IsAuthenticated == true
-                ? "u:" + httpContext.User.FindFirst("sub")?.Value
+            httpContext.User.Identity?.IsAuthenticated == true &&
+            (httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier) ?? httpContext.User.FindFirst("sub")) is { } subject
+                ? "u:" + subject.Value
                 : "ip:" + httpContext.Connection.RemoteIpAddress,
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
@@ -252,17 +264,17 @@ if (builder.Configuration.GetValue("Security:TrustForwardedHeaders", false))
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        o.KnownNetworks.Clear();
+        // Browser -> gateway (Caddy) -> portal nginx -> API: two trusted hops. Entries are only honoured while the
+        // sender is a known proxy, so a client cannot forge its own address.
+        o.ForwardLimit = builder.Configuration.GetValue("Security:ForwardLimit", 2);
+        o.KnownIPNetworks.Clear();
         o.KnownProxies.Clear();
         // Only the proxies listed in Security:KnownProxies may set X-Forwarded-*; anyone else's header is ignored.
         foreach (var proxy in builder.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? Array.Empty<string>())
             o.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
         // Proxy addresses are not fixed inside container networks, so a CIDR range (e.g. the compose network) may be trusted instead.
         foreach (var cidr in builder.Configuration.GetSection("Security:KnownNetworks").Get<string[]>() ?? Array.Empty<string>())
-        {
-            var parts = cidr.Split('/');
-            o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(parts[0]), int.Parse(parts[1])));
-        }
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
     });
 }
 
@@ -341,11 +353,16 @@ if (app.Environment.IsDevelopment())
             var seeder = scope.ServiceProvider.GetRequiredService<SMS.Infrastructure.Persistence.DatabaseSeeder>();
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            bool canConnect = await context.Database.CanConnectAsync(cts.Token);
+            // A cold first connection to the Docker Postgres can take well over 5s on Windows;
+            // too short a budget silently skipped seeding and the encryption backfill.
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            bool canConnect;
+            try { canConnect = await context.Database.CanConnectAsync(cts.Token); }
+            catch (OperationCanceledException) { canConnect = false; }
             if (canConnect)
             {
                 await seeder.SeedAsync();
+                await SMS.Infrastructure.Persistence.SensitiveColumnBackfill.RunAsync(context);
             }
             else
             {
@@ -373,6 +390,22 @@ if (!app.Environment.IsDevelopment() && app.Configuration.GetValue("Database:Mig
     using var migrationScope = app.Services.CreateScope();
     var migrationDb = migrationScope.ServiceProvider.GetRequiredService<SMS.Infrastructure.Persistence.SMSDbContext>();
     await migrationDb.Database.MigrateAsync();
+}
+
+// Encrypt any sensitive values stored before column encryption existed (no-op once done).
+if (!app.Environment.IsDevelopment())
+{
+    using var backfillScope = app.Services.CreateScope();
+    var backfillDb = backfillScope.ServiceProvider.GetRequiredService<SMS.Infrastructure.Persistence.SMSDbContext>();
+    int encryptedRows = await SMS.Infrastructure.Persistence.SensitiveColumnBackfill.RunAsync(backfillDb);
+    if (encryptedRows > 0)
+        app.Services.GetRequiredService<ILogger<Program>>().LogWarning("Encrypted sensitive columns for {Count} existing user(s).", encryptedRows);
+
+    // Fix the school type (Institution:Mode) on first start; later starts keep the stored value.
+    var institution = await SMS.Application.Common.Institution.InstitutionSettingsInitializer.EnsureAsync(
+        backfillDb, app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SMS.Application.Common.Institution.InstitutionOptions>>().Value);
+    app.Services.GetRequiredService<SMS.Application.Common.Institution.IInstitutionSettingsProvider>().Invalidate();
+    app.Services.GetRequiredService<ILogger<Program>>().LogInformation("School type: {Mode}", institution.Mode);
 }
 
 // First-run bootstrap (opt-in: only when both variables are set, in any environment; demo seeding is Development-only): creates the roles and ONE SuperAdmin
@@ -416,12 +449,14 @@ if (!string.IsNullOrWhiteSpace(app.Configuration["Bootstrap:AdminEmail"]) &&
 
 app.UseCors("AllowMonorepoOrigins");
 
-app.UseMiddleware<IdempotencyMiddleware>();
-
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.UseMiddleware<MandatoryMfaMiddleware>();
+
+// After authentication/authorization: replayed responses are scoped to the signed-in user and never served to
+// a caller who could not have made the original request.
+app.UseMiddleware<IdempotencyMiddleware>();
 
 app.MapControllers();
 

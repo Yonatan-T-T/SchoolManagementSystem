@@ -42,6 +42,9 @@ export interface Invoice {
   total: number;
   paid: number;
   balance: number;
+  /** K-12 monthly bill: true; the period above is then the month ("September 2026"). */
+  isMonthly: boolean;
+  items: { id: string; description: string; amount: number; kind: string }[];
 }
 
 export interface ExamQuestion {
