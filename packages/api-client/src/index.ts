@@ -7,6 +7,38 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 // ==========================================
 export * from "./generated/types";
 import type {
+  SchoolYearDto,
+  SetUpSchoolYearCommand,
+  GradeLevelDto,
+  GradeSubjectDto,
+  ClassGroupSummaryDto,
+  ClassGroupDetailDto,
+  CreateClassGroupCommand,
+  UnplacedPupilDto,
+  PlacementResultDto,
+  TeacherLookupDto,
+  HomeroomClassDto,
+  DailyRegisterDto,
+  DailyMarkDto,
+  PupilClassStatusDto,
+  ScheduleDays,
+  MarksheetDto,
+  AssessmentComponentDto,
+  AssessmentInput,
+  MarkChangeInput,
+  DescriptiveResult,
+  ClassResultsDto,
+  ConductGrade,
+  PendingResultSheetDto,
+  ReportCardListDto,
+  ReportCardDto,
+  PromotionListDto,
+  PromotionDecisionInput,
+  PromotionDecision,
+  PromotionOutcomeDto,
+  ResultSemesterDto,
+} from "./generated/types";
+import type {
   SectionExamDto,
   ExamResultsDto,
   SectionAssignmentDto,
@@ -95,15 +127,33 @@ import type {
   PaymentMethod,
   LeaveType,
   PrerequisiteType,
+  InstitutionProfileDto,
+  InstitutionSettingsDto,
+  InstitutionFeature,
+  InstitutionMode,
+  UpdateInstitutionSettingsCommand,
+  MonthlyFeesDto,
+  MonthBillDto,
+  MonthlyBillingResultDto,
+  LateFeesResultDto,
+  SetMonthlyFeeCommand,
+  ClassAccountsDto,
+  AddGuardianResultDto,
+  SignInSlipDto,
 } from "./generated/types";
 
 export type ApiUserDto = UserProfileDto;
-/** Login/refresh response body: `accessToken` is absent while a TOTP code is still required. */
+/**
+ * Login/refresh response body. `accessToken` is absent while a TOTP code is still required (`requiresMfa`), and when the
+ * password was the one-time password from a school sign-in slip (`requiresPasswordChange`): then the person chooses their
+ * own password first (useFirstSignInMutation) and signs in with it.
+ */
 export interface AuthResponseDto {
   accessToken: string;
   expiresInMinutes: number;
   user: UserProfileDto;
   requiresMfa?: boolean;
+  requiresPasswordChange?: boolean;
 }
 export type MfaSetupResponseDto = MfaSetupDto;
 export type { AuthResultDto };
@@ -189,10 +239,55 @@ export const getAccessToken = (): string | null => {
   return null;
 };
 
-const generateIdempotencyKey = (): string => {
-  const ts = Date.now();
-  const rand = Math.random().toString(36).substring(2, 10);
-  return `IDEM-${ts}-${rand}`;
+/**
+ * One refresh per browser at a time. Shares the in-flight promise with @sms/auth through the same window key, and
+ * takes a cross-tab Web Lock, because the API treats a refresh token presented twice as stolen.
+ */
+const refreshOnce = (): Promise<AuthResponseDto> => {
+  const w = window as unknown as { __SMS_REFRESH__?: Promise<AuthResponseDto> };
+  if (w.__SMS_REFRESH__) return w.__SMS_REFRESH__;
+  const run = async (): Promise<AuthResponseDto> => {
+    const res = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`Session refresh failed (${res.status}).`);
+    return (await res.json()) as AuthResponseDto;
+  };
+  // `await` flattens the lock's result (the DOM typings declare it as a nested promise).
+  const exclusive = async (): Promise<AuthResponseDto> =>
+    navigator.locks ? await navigator.locks.request("sms-refresh-token", run) : run();
+  const promise = exclusive().finally(() => {
+    w.__SMS_REFRESH__ = undefined;
+  });
+  w.__SMS_REFRESH__ = promise;
+  return promise;
+};
+
+const generateIdempotencyKey = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? `IDEM-${crypto.randomUUID()}`
+    : `IDEM-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+
+/**
+ * The same action submitted again within a moment (double click, impatient re-submit) reuses its key, so the API
+ * runs it once and replays the first result. The window is short on purpose: register -> drop -> register is three
+ * real actions. Exam answers always get a fresh key, since saving A, then B, then A again must store A.
+ */
+const IDEMPOTENCY_WINDOW_MS = 3_000;
+const recentActionKeys = new Map<string, { key: string; expiresAt: number }>();
+const keyForAction = (method: string, url: string, data: unknown): string => {
+  const now = Date.now();
+  for (const [k, v] of recentActionKeys) if (v.expiresAt <= now) recentActionKeys.delete(k);
+  const body = typeof data === "string" ? data : data instanceof FormData ? `form:${now}` : JSON.stringify(data ?? null);
+  const fingerprint = `${method} ${url} ${body}`;
+  const hit = recentActionKeys.get(fingerprint);
+  if (hit) return hit.key;
+  const key = generateIdempotencyKey();
+  recentActionKeys.set(fingerprint, { key, expiresAt: now + IDEMPOTENCY_WINDOW_MS });
+  return key;
 };
 
 // Request interceptor: attaches Bearer token & automatic Idempotency Key
@@ -220,7 +315,9 @@ apiClient.interceptors.request.use(
         url.includes("/exams/answer");
 
       if (isSensitiveMutation && !config.headers["X-Idempotency-Key"]) {
-        config.headers["X-Idempotency-Key"] = generateIdempotencyKey();
+        config.headers["X-Idempotency-Key"] = url.includes("/exams/answer")
+          ? generateIdempotencyKey()
+          : keyForAction(method, url, config.data);
       }
     }
 
@@ -257,7 +354,8 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await apiClient.post<AuthResponseDto>("/auth/refresh-token");
+        const data = await refreshOnce();
+        if (!data.accessToken) throw new Error("Session refresh returned no access token.");
         setAccessToken(data.accessToken);
         processQueue(null, data.accessToken);
         originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
@@ -292,11 +390,18 @@ export const ME = "me";
 // --- Auth ---
 export const useLoginMutation = () =>
   useMutation({
+    // `email` is whatever the person typed: an email, a pupil's student ID or a guardian's phone number.
     mutationFn: async (payload: { email: string; password: string; mfaCode?: string }) => {
-      const data = await post<AuthResponseDto>("/auth/login", payload);
+      const data = await post<AuthResponseDto>("/auth/login", { login: payload.email, password: payload.password, mfaCode: payload.mfaCode });
       if (data.accessToken) setAccessToken(data.accessToken);
       return data;
     },
+  });
+
+/** First sign-in with a school sign-in slip: replaces the one-time password with the person's own. Signs nobody in. */
+export const useFirstSignInMutation = () =>
+  useMutation({
+    mutationFn: (p: { login: string; oneTimePassword: string; newPassword: string }) => post<{ message: string }>("/auth/first-sign-in", p),
   });
 
 export const useForgotPasswordMutation = () =>
@@ -341,10 +446,12 @@ const invalidateStudent = (qc: ReturnType<typeof useQueryClient>, id: string) =>
 export const useStudentDashboard = (studentId: string = ME) =>
   useQuery({ queryKey: studentKey("dashboard", studentId), queryFn: () => get<StudentDashboardDto>(`/student/${studentId}/dashboard`) });
 
-export const useAvailableSections = (studentId: string = ME, semesterId?: string) =>
+/** `enabled: false` where the school has no course registration (K-12), so the portal does not call a refused endpoint. */
+export const useAvailableSections = (studentId: string = ME, semesterId?: string, enabled = true) =>
   useQuery({
     queryKey: studentKey("available-sections", studentId, semesterId),
     queryFn: () => get<CourseRegistrationPreviewDto[]>(`/student/${studentId}/available-sections`, { semesterId }),
+    enabled,
   });
 
 export const useStudentEnrollments = (studentId: string = ME, semesterId?: string) =>
@@ -867,7 +974,72 @@ export const useGenerateSemesterInvoicesMutation = () => {
 };
 
 export const useEvaluateFinancialHoldsMutation = () =>
-  useMutation({ mutationFn: (p: { thresholdAmount: number; currency?: string }) => post<number>("/finance/holds/evaluate", { currency: "USD", ...p }) });
+  useMutation({ mutationFn: (p: { thresholdAmount: number; currency?: string }) => post<number>("/finance/holds/evaluate", { currency: "ETB", ...p }) });
+
+// --- K-12 monthly fees (the server refuses these in a university) ---
+/** A school year's fee per grade and its months; with no year given, the current one. */
+export const useMonthlyFees = (academicCalendarYearId?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["finance", "monthly-fees", academicCalendarYearId],
+    queryFn: () => get<MonthlyFeesDto>("/finance/monthly-fees", { academicCalendarYearId }),
+    enabled,
+  });
+
+/** The bills of one month (month as "YYYY-MM-01"). */
+export const useMonthBills = (academicCalendarYearId: string | undefined, month: string | undefined) =>
+  useQuery({
+    queryKey: ["finance", "monthly-bills", academicCalendarYearId, month],
+    queryFn: () => get<MonthBillDto[]>("/finance/monthly-bills", { academicCalendarYearId, month }),
+    enabled: !!academicCalendarYearId && !!month,
+  });
+
+export const useMonthlyFeeActions = () => {
+  const qc = useQueryClient();
+  const onSuccess = () => qc.invalidateQueries({ queryKey: ["finance"] });
+  return {
+    setFee: useMutation({ mutationFn: (v: SetMonthlyFeeCommand) => post<string>("/finance/monthly-fees", v), onSuccess }),
+    generate: useMutation({
+      mutationFn: (v: { academicCalendarYearId: string; month: string; dueDate?: string | null }) =>
+        post<MonthlyBillingResultDto>("/finance/monthly-bills/generate", v),
+      onSuccess,
+    }),
+    lateFees: useMutation({ mutationFn: () => post<LateFeesResultDto>("/finance/monthly-bills/late-fees", {}), onSuccess }),
+    /** A discount or waiver on one bill, for example a sibling discount. */
+    waive: useMutation({
+      mutationFn: (v: { studentId: string; semesterId: string; invoiceId: string; amount: number; reason: string }) =>
+        post<string>("/finance/waivers/apply", { ...v, currency: "ETB", directorUserId: "00000000-0000-0000-0000-000000000000" }),
+      onSuccess,
+    }),
+  };
+};
+
+// --- School office sign-in tools (K-12): guardians and sign-in slips ---
+export const useClassAccounts = (classGroupId?: string) =>
+  useQuery({
+    queryKey: ["school-accounts", classGroupId],
+    queryFn: () => get<ClassAccountsDto>(`/school-accounts/classes/${classGroupId}`),
+    enabled: !!classGroupId,
+  });
+
+export const useSchoolAccountActions = () => {
+  const qc = useQueryClient();
+  const onSuccess = () => qc.invalidateQueries({ queryKey: ["school-accounts"] });
+  return {
+    addGuardian: useMutation({
+      mutationFn: ({ studentId, ...body }: { studentId: string; firstName: string; lastName: string; relationship: string; phone?: string | null; email?: string | null }) =>
+        post<AddGuardianResultDto>(`/school-accounts/pupils/${studentId}/guardians`, body),
+      onSuccess,
+    }),
+    removeGuardian: useMutation({
+      mutationFn: async (p: { studentId: string; linkId: string }) => {
+        await apiClient.delete(`/school-accounts/pupils/${p.studentId}/guardians/${p.linkId}`);
+      },
+      onSuccess,
+    }),
+    /** New one-time passwords: a first slip or a forgotten-password reset. The reply is the only place the password appears. */
+    issueSlips: useMutation({ mutationFn: (userIds: string[]) => post<SignInSlipDto[]>("/school-accounts/slips", { userIds }), onSuccess }),
+  };
+};
 
 // --- Management (department heads, deans, VPs) ---
 export const useExecutiveDashboard = () => useQuery({ queryKey: ["management", "dashboard"], queryFn: () => get<ExecutiveDashboardDto>("/management/dashboard") });
@@ -1136,8 +1308,9 @@ export const useChildInvoices = (id: string | undefined) =>
   useQuery({ queryKey: childKey("invoices", id), queryFn: () => get<StudentInvoiceDto[]>(`/guardian/children/${id}/invoices`), enabled: !!id });
 export const useChildAttendance = (id: string | undefined) =>
   useQuery({ queryKey: childKey("attendance", id), queryFn: () => get<StudentAttendanceSummaryDto[]>(`/guardian/children/${id}/attendance`), enabled: !!id });
-export const useChildDegreeAudit = (id: string | undefined) =>
-  useQuery({ queryKey: childKey("degree-audit", id), queryFn: () => get<DegreeAuditDto>(`/guardian/children/${id}/degree-audit`), enabled: !!id });
+/** `enabled: false` in a K-12 school, which has no degree audit. */
+export const useChildDegreeAudit = (id: string | undefined, enabled = true) =>
+  useQuery({ queryKey: childKey("degree-audit", id), queryFn: () => get<DegreeAuditDto>(`/guardian/children/${id}/degree-audit`), enabled: !!id && enabled });
 
 
 // ==========================================
@@ -1331,4 +1504,292 @@ export const useDisciplineStaffActions = () => {
     decide: useMutation({ mutationFn: (v: { id: string; dismiss: boolean; sanction: SanctionName; notes?: string; start?: string; end?: string }) => { const { id, ...b } = v; return post<void>(`/discipline/incidents/${id}/decision`, b); }, onSuccess }),
     decideAppeal: useMutation({ mutationFn: (v: { id: string; uphold: boolean; notes?: string }) => { const { id, ...b } = v; return post<void>(`/discipline/incidents/${id}/appeal-decision`, b); }, onSuccess }),
   };
+};
+
+// --- School type: university or K-12 (one per install) ---
+
+/** Public: read before sign-in, so the portals can pick labels and hide what this school does not use. */
+export const useInstitutionProfile = () =>
+  useQuery({
+    queryKey: ["institution", "profile"],
+    queryFn: () => get<InstitutionProfileDto>("/institution"),
+    staleTime: 5 * 60_000,
+  });
+
+export const useInstitutionSettings = () =>
+  useQuery({ queryKey: ["institution", "settings"], queryFn: () => get<InstitutionSettingsDto>("/institution/settings") });
+
+export const useUpdateInstitutionSettingsMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: UpdateInstitutionSettingsCommand) => put<InstitutionSettingsDto>("/institution/settings", p),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["institution"] }),
+  });
+};
+
+const K12_ROLE_LABELS: Record<string, string> = {
+  Dean: "Principal",
+  AcademicVP: "Director",
+  DepartmentHead: "Vice principal",
+  Student: "Pupil",
+  Guardian: "Parent / guardian",
+};
+
+/** "FinanceOfficer" -> "Finance Officer", "AcademicVP" -> "Academic VP". */
+const splitWords = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1 $2");
+
+/** How a role is shown on screen. Role names in the code and API never change; only the label does. */
+export const roleLabel = (role: string, mode: InstitutionMode = "University") =>
+  (mode === "K12" && K12_ROLE_LABELS[role]) || splitWords(role);
+
+/** Grade order as the school says it: -2 = "KG 1", 0 = "KG 3", 7 = "Grade 7". */
+export const gradeName = (order: number) => (order <= 0 ? `KG ${order + 3}` : `Grade ${order}`);
+
+/** What a university does not have; used until the school's own profile has loaded. */
+const UNIVERSITY_DISABLED: InstitutionFeature[] = ["Classes", "ReportCards", "MonthlyBilling", "SchoolSignIn"];
+
+export interface Institution {
+  mode: InstitutionMode;
+  isK12: boolean;
+  /** True until the profile has loaded; features stay hidden meanwhile, so a page the school lacks never flashes up. */
+  isLoading: boolean;
+  schoolName: string;
+  profile?: InstitutionProfileDto;
+  has: (feature: InstitutionFeature) => boolean;
+  roleLabel: (role: string) => string;
+  /** Words that differ between a university and a school. */
+  words: { student: string; students: string; program: string; brand: string };
+}
+
+/**
+ * The school type and helpers the portals use to adapt. If the profile cannot be loaded (API down), the portal behaves
+ * as it always has (university); the server still refuses anything the school does not have.
+ */
+export const useInstitution = (): Institution => {
+  const q = useInstitutionProfile();
+  const profile = q.data;
+  const mode: InstitutionMode = profile?.mode ?? "University";
+  const isK12 = mode === "K12";
+  // Without a profile (API down), behave as a university: K-12-only pages stay hidden.
+  const disabled = new Set<InstitutionFeature>(profile?.disabledFeatures ?? UNIVERSITY_DISABLED);
+  return {
+    mode,
+    isK12,
+    isLoading: q.isLoading,
+    schoolName: profile?.schoolName ?? "",
+    profile,
+    has: (feature) => !q.isLoading && !disabled.has(feature),
+    roleLabel: (role) => roleLabel(role, mode),
+    words: isK12
+      ? { student: "Pupil", students: "Pupils", program: "Grade", brand: "School SMS" }
+      : { student: "Student", students: "Students", program: "Program", brand: "University SMS" },
+  };
+};
+
+// --- K-12 classes: school years, grade subjects, classes, placement and the daily register ---
+
+const del = async <T,>(url: string): Promise<T> => (await apiClient.delete<T>(url)).data;
+
+/** School days as the API sends them: "Monday, Wednesday" (or "None"). */
+export const SCHOOL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+export type SchoolDay = (typeof SCHOOL_DAYS)[number];
+export const parseScheduleDays = (value: ScheduleDays | string | undefined): SchoolDay[] =>
+  String(value ?? "None").split(",").map((d) => d.trim()).filter((d): d is SchoolDay => (SCHOOL_DAYS as readonly string[]).includes(d));
+export const toScheduleDays = (days: SchoolDay[]): ScheduleDays =>
+  (days.length === 0 ? "None" : SCHOOL_DAYS.filter((d) => days.includes(d)).join(", ")) as ScheduleDays;
+/** "Mon, Wed 08:00–08:40", or "Not timetabled". */
+export const scheduleText = (days: ScheduleDays | string | undefined, start?: string, end?: string) => {
+  const list = parseScheduleDays(days);
+  return list.length === 0 ? "Not timetabled" : `${list.map((d) => d.slice(0, 3)).join(", ")} ${start?.slice(0, 5) ?? ""}–${end?.slice(0, 5) ?? ""}`;
+};
+
+export const useSchoolYears = (enabled = true) =>
+  useQuery({ queryKey: ["classes", "years"], queryFn: () => get<SchoolYearDto[]>("/classes/years"), enabled });
+export const useGradeLevels = (enabled = true) =>
+  useQuery({ queryKey: ["classes", "grades"], queryFn: () => get<GradeLevelDto[]>("/classes/grades"), enabled });
+export const useClassGroups = (yearId?: string, enabled = true) =>
+  useQuery({ queryKey: ["classes", "list", yearId ?? "current"], queryFn: () => get<ClassGroupSummaryDto[]>("/classes", yearId ? { yearId } : undefined), enabled });
+export const useClassGroup = (id: string | undefined) =>
+  useQuery({ queryKey: ["classes", "detail", id], queryFn: () => get<ClassGroupDetailDto>(`/classes/${id}`), enabled: !!id });
+export const useUnplacedPupils = (classId: string | undefined) =>
+  useQuery({ queryKey: ["classes", "unplaced", classId], queryFn: () => get<UnplacedPupilDto[]>(`/classes/${classId}/unplaced-pupils`), enabled: !!classId });
+export const useClassTeachers = (enabled = true) =>
+  useQuery({ queryKey: ["classes", "teachers"], queryFn: () => get<TeacherLookupDto[]>("/classes/teachers"), enabled });
+
+/** Every change to classes refreshes all class views (lists, details, grades and teacher lookups are small). */
+export const useClassActions = () => {
+  const qc = useQueryClient();
+  const onSuccess = () => qc.invalidateQueries({ queryKey: ["classes"] });
+  return {
+    setUpYear: useMutation({ mutationFn: (v: SetUpSchoolYearCommand) => post<string>("/classes/years", v), onSuccess }),
+    makeCurrent: useMutation({ mutationFn: (semesterId: string) => post<void>(`/classes/semesters/${semesterId}/make-current`), onSuccess }),
+    setUpGrades: useMutation({ mutationFn: (v: { lowestGrade: number; highestGrade: number }) => post<number>("/classes/grades", v), onSuccess }),
+    addSubject: useMutation({
+      mutationFn: (v: { programId: string; code: string; title: string; periodsPerWeek: number }) => {
+        const { programId, ...b } = v;
+        return post<GradeSubjectDto>(`/classes/grades/${programId}/subjects`, b);
+      },
+      onSuccess,
+    }),
+    updateSubject: useMutation({
+      mutationFn: (v: { id: string; title: string; periodsPerWeek: number }) => put<void>(`/classes/subjects/${v.id}`, { title: v.title, periodsPerWeek: v.periodsPerWeek }),
+      onSuccess,
+    }),
+    removeSubject: useMutation({ mutationFn: (id: string) => del<void>(`/classes/subjects/${id}`), onSuccess }),
+    createClass: useMutation({ mutationFn: (v: CreateClassGroupCommand) => post<string>("/classes", v), onSuccess }),
+    updateClass: useMutation({
+      mutationFn: (v: { id: string; roomNumber: string; capacity: number; homeroomTeacherUserId?: string | null }) => {
+        const { id, ...b } = v;
+        return put<void>(`/classes/${id}`, b);
+      },
+      onSuccess,
+    }),
+    deleteClass: useMutation({ mutationFn: (id: string) => del<void>(`/classes/${id}`), onSuccess }),
+    updateSubjectClass: useMutation({
+      mutationFn: (v: { classId: string; courseId: string; teacherUserId?: string | null; scheduleDays: ScheduleDays; startTime: string; endTime: string }) => {
+        const { classId, courseId, ...b } = v;
+        return put<void>(`/classes/${classId}/subjects/${courseId}`, b);
+      },
+      onSuccess,
+    }),
+    placePupils: useMutation({
+      mutationFn: (v: { classId: string; studentIds: string[] }) => post<PlacementResultDto>(`/classes/${v.classId}/pupils`, { studentIds: v.studentIds }),
+      onSuccess,
+    }),
+    removePupil: useMutation({
+      mutationFn: (v: { classId: string; studentId: string; reason: string }) =>
+        post<void>(`/classes/${v.classId}/pupils/${v.studentId}/remove`, { reason: v.reason }),
+      onSuccess,
+    }),
+  };
+};
+
+export const useHomeroomClasses = (enabled = true) =>
+  useQuery({ queryKey: ["classes", "homeroom"], queryFn: () => get<HomeroomClassDto[]>("/classes/homeroom"), enabled });
+export const useDailyRegister = (classId: string | undefined, date: string) =>
+  useQuery({ queryKey: ["classes", "register", classId, date], queryFn: () => get<DailyRegisterDto>(`/classes/${classId}/register`, { date }), enabled: !!classId && !!date });
+export const useSaveDailyRegisterMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { classId: string; date: string; marks: DailyMarkDto[] }) =>
+      (async () => (await apiClient.put<number>(`/classes/${v.classId}/register`, { marks: v.marks }, { params: { date: v.date } })).data)(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["classes"] }),
+  });
+};
+
+/** K-12: the pupil's class and daily-register totals (`enabled: false` in a university). */
+export const usePupilClass = (studentId: string = ME, enabled = true) =>
+  useQuery({ queryKey: ["student", studentId, "class"], queryFn: () => get<PupilClassStatusDto>(`/student/${studentId}/class`), enabled });
+export const useChildClass = (id: string | undefined, enabled = true) =>
+  useQuery({ queryKey: childKey("class", id), queryFn: () => get<PupilClassStatusDto>(`/guardian/children/${id}/class`), enabled: !!id && enabled });
+
+// --- K-12 marks, semester results, report cards and promotion ---
+
+export const DESCRIPTIVE_RESULTS: { value: DescriptiveResult; label: string }[] = [
+  { value: "Excellent", label: "Excellent" },
+  { value: "VeryGood", label: "Very good" },
+  { value: "Good", label: "Good" },
+  { value: "NeedsImprovement", label: "Needs improvement" },
+];
+export const descriptorLabel = (d?: DescriptiveResult | null) => DESCRIPTIVE_RESULTS.find((x) => x.value === d)?.label ?? "—";
+export const CONDUCT_GRADES: { value: ConductGrade; label: string }[] = [
+  { value: "A", label: "A — Excellent" },
+  { value: "B", label: "B — Very good" },
+  { value: "C", label: "C — Good" },
+  { value: "D", label: "D — Needs improvement" },
+];
+export const PROMOTION_DECISIONS: { value: PromotionDecision; label: string }[] = [
+  { value: "Promoted", label: "Promoted" },
+  { value: "PromotedOnCondition", label: "Promoted on condition" },
+  { value: "Repeats", label: "Repeats the grade" },
+  { value: "Completed", label: "Completed school" },
+];
+export const promotionLabel = (d?: PromotionDecision | null) => PROMOTION_DECISIONS.find((x) => x.value === d)?.label ?? "—";
+
+// The generated types drop the null from optional enum values (a description or conduct can be cleared), so these inputs are spelled out.
+export type DescriptorEntry = { gradeRecordId: string; descriptor: DescriptiveResult | null };
+export type ConductEntry = { studentId: string; conduct: ConductGrade | null; comment?: string | null };
+export type MarkEntry = { gradeRecordId: string; componentId: string; score: number | null };
+
+export const useMarksheet = (sectionId: string | undefined) =>
+  useQuery({ queryKey: ["results", "marks", sectionId], queryFn: () => get<MarksheetDto>(`/results/sections/${sectionId}/marks`), enabled: !!sectionId });
+
+/** Mark entry, submission and mark changes refresh every results view. */
+export const useMarkActions = () => {
+  const qc = useQueryClient();
+  const onSuccess = () => qc.invalidateQueries({ queryKey: ["results"] });
+  return {
+    setAssessments: useMutation({
+      mutationFn: (v: { sectionId: string; components: AssessmentInput[] }) =>
+        put<AssessmentComponentDto[]>(`/results/sections/${v.sectionId}/assessments`, { components: v.components }),
+      onSuccess,
+    }),
+    saveMarks: useMutation({
+      mutationFn: (v: { sectionId: string; marks?: MarkEntry[]; descriptors?: DescriptorEntry[] }) =>
+        put<number>(`/results/sections/${v.sectionId}/marks`, { marks: v.marks ?? null, descriptors: v.descriptors ?? null }),
+      onSuccess,
+    }),
+    submit: useMutation({ mutationFn: (sectionId: string) => post<number>(`/results/sections/${sectionId}/submit`), onSuccess }),
+    requestChange: useMutation({
+      mutationFn: (v: { gradeRecordId: string; marks?: MarkChangeInput[]; descriptor?: DescriptiveResult; justification: string }) =>
+        post<string>(`/results/marks/${v.gradeRecordId}/request-change`, { marks: v.marks ?? null, descriptor: v.descriptor ?? null, justification: v.justification }),
+      onSuccess,
+    }),
+  };
+};
+
+export const useResultSemesters = (classId: string | undefined) =>
+  useQuery({ queryKey: ["results", "semesters", classId], queryFn: () => get<ResultSemesterDto[]>(`/results/classes/${classId}/semesters`), enabled: !!classId });
+export const useClassResults = (classId: string | undefined, semesterId: string | undefined) =>
+  useQuery({
+    queryKey: ["results", "class", classId, semesterId],
+    queryFn: () => get<ClassResultsDto>(`/results/classes/${classId}/semesters/${semesterId}`),
+    enabled: !!classId && !!semesterId,
+  });
+export const usePendingResultSheets = (enabled = true) =>
+  useQuery({ queryKey: ["results", "pending"], queryFn: () => get<PendingResultSheetDto[]>("/results/pending"), enabled });
+export const usePromotionList = (classId: string | undefined) =>
+  useQuery({ queryKey: ["results", "promotion", classId], queryFn: () => get<PromotionListDto>(`/results/classes/${classId}/promotion`), enabled: !!classId });
+
+/** The homeroom teacher's and the principal's steps; promotion also changes pupils' grades, so class views refresh too. */
+export const useResultActions = () => {
+  const qc = useQueryClient();
+  const onSuccess = () => {
+    qc.invalidateQueries({ queryKey: ["results"] });
+    qc.invalidateQueries({ queryKey: ["classes"] });
+  };
+  const base = (v: { classId: string; semesterId: string }) => `/results/classes/${v.classId}/semesters/${v.semesterId}`;
+  return {
+    saveConduct: useMutation({
+      mutationFn: (v: { classId: string; semesterId: string; pupils: ConductEntry[] }) => put<number>(`${base(v)}/conduct`, { pupils: v.pupils }),
+      onSuccess,
+    }),
+    submit: useMutation({ mutationFn: (v: { classId: string; semesterId: string }) => post<boolean>(`${base(v)}/submit`), onSuccess }),
+    sendBack: useMutation({ mutationFn: (v: { classId: string; semesterId: string; note: string }) => post<boolean>(`${base(v)}/return`, { note: v.note }), onSuccess }),
+    approve: useMutation({ mutationFn: (v: { classId: string; semesterId: string }) => post<number>(`${base(v)}/approve`), onSuccess }),
+    savePromotion: useMutation({
+      mutationFn: (v: { classId: string; pupils: PromotionDecisionInput[] }) => put<number>(`/results/classes/${v.classId}/promotion`, { pupils: v.pupils }),
+      onSuccess,
+    }),
+    submitPromotion: useMutation({ mutationFn: (classId: string) => post<boolean>(`/results/classes/${classId}/promotion/submit`), onSuccess }),
+    sendBackPromotion: useMutation({
+      mutationFn: (v: { classId: string; note: string }) => post<boolean>(`/results/classes/${v.classId}/promotion/return`, { note: v.note }),
+      onSuccess,
+    }),
+    approvePromotion: useMutation({ mutationFn: (classId: string) => post<PromotionOutcomeDto>(`/results/classes/${classId}/promotion/approve`), onSuccess }),
+  };
+};
+
+/** Report cards: the pupil's own (`studentId` "me"), a guardian's child, or any pupil for staff. */
+export const useReportCards = (who: { studentId?: string; childId?: string; staffStudentId?: string }, enabled = true) => {
+  const url = who.childId ? `/guardian/children/${who.childId}/report-cards`
+    : who.staffStudentId ? `/results/students/${who.staffStudentId}/report-cards`
+    : `/student/${who.studentId ?? ME}/report-cards`;
+  return useQuery({ queryKey: ["results", "report-cards", url], queryFn: () => get<ReportCardListDto>(url), enabled });
+};
+export const useReportCard = (who: { studentId?: string; childId?: string; staffStudentId?: string }, semesterId: string | undefined) => {
+  const base = who.childId ? `/guardian/children/${who.childId}/report-cards`
+    : who.staffStudentId ? `/results/students/${who.staffStudentId}/report-cards`
+    : `/student/${who.studentId ?? ME}/report-cards`;
+  return useQuery({ queryKey: ["results", "report-card", base, semesterId], queryFn: () => get<ReportCardDto>(`${base}/${semesterId}`), enabled: !!semesterId, retry: false });
 };

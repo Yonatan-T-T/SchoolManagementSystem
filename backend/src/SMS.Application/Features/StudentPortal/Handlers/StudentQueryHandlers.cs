@@ -3,6 +3,7 @@ using System.Text;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SMS.Application.Common.Exceptions;
+using SMS.Application.Common.Institution;
 using SMS.Application.Common.Interfaces;
 using SMS.Application.Features.StudentPortal.DTOs;
 using SMS.Application.Features.StudentPortal.Queries;
@@ -29,12 +30,19 @@ public class StudentQueryHandlers :
 
     private readonly IDocumentSigner _signer;
 
-    public StudentQueryHandlers(ISMSDbContext dbContext, IDocumentSigner signer, ICurrentUserService? currentUserService = null)
+    private readonly IInstitutionSettingsProvider? _institution;
+
+    public StudentQueryHandlers(ISMSDbContext dbContext, IDocumentSigner signer, ICurrentUserService? currentUserService = null, IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
         _signer = signer;
         _currentUserService = currentUserService;
+        _institution = institution;
     }
+
+    /// <summary>K-12: the current semester, to which "my subjects" lists are limited. Null for a university.</summary>
+    private Task<Guid?> SchoolSemesterAsync(CancellationToken ct) =>
+        _institution == null ? Task.FromResult<Guid?>(null) : SMS.Application.Features.Classes.ClassRules.SchoolListingSemesterAsync(_dbContext, _institution, ct);
 
     private void EnsureStudentOwnership(Guid targetStudentId)
     {
@@ -71,7 +79,8 @@ public class StudentQueryHandlers :
             .AsNoTracking()
             .FirstOrDefaultAsync(fa => fa.StudentId == student.Id, cancellationToken);
 
-        // Active enrollments
+        // Active enrollments (a K-12 pupil's current semester only)
+        var schoolSemester = await SchoolSemesterAsync(cancellationToken);
         var activeEnrollments = await _dbContext.Enrollments
             .AsNoTracking()
             .Include(e => e.CourseSection)
@@ -79,6 +88,7 @@ public class StudentQueryHandlers :
             .Include(e => e.CourseSection)
                 .ThenInclude(cs => cs.Instructor)
             .Where(e => e.StudentId == student.Id && e.Status == EnrollmentStatus.Enrolled)
+            .Where(e => schoolSemester == null || e.CourseSection.SemesterId == schoolSemester)
             .Select(e => new EnrolledSectionSummaryDto(
                 e.Id,
                 e.CourseSectionId,
@@ -279,9 +289,10 @@ public class StudentQueryHandlers :
                 .ThenInclude(cs => cs.Instructor)
             .Where(e => e.StudentId == request.StudentId);
 
-        if (request.SemesterId.HasValue)
+        var semesterId = request.SemesterId ?? await SchoolSemesterAsync(cancellationToken);
+        if (semesterId.HasValue)
         {
-            query = query.Where(e => e.CourseSection.SemesterId == request.SemesterId.Value);
+            query = query.Where(e => e.CourseSection.SemesterId == semesterId.Value);
         }
 
         return await query.Select(e => new EnrolledSectionSummaryDto(
@@ -311,6 +322,15 @@ public class StudentQueryHandlers :
         if (student == null)
             throw new KeyNotFoundException($"Student {request.StudentId} not found.");
 
+        // K-12: a school that holds report cards while fees are unpaid holds the marks from the family too (staff still see them).
+        var settings = _institution == null ? null : await _institution.GetAsync(cancellationToken);
+        bool school = settings?.Mode == InstitutionMode.K12;
+        bool familyCaller = _currentUserService != null && (_currentUserService.IsInRole("Student") || _currentUserService.IsInRole("Guardian"));
+        if (school && settings!.HoldReportCardForUnpaidFees && student.HasActiveFinancialHold && familyCaller)
+            return new StudentGradeReportDto(student.Id, student.StudentIdNumber, student.User.FullName, student.CumulativeGpa, student.TotalCreditsEarned, new List<SemesterGradeRecordDto>());
+        // A university passes a course with any letter above F; a school (no letters) at the pass mark.
+        decimal passMark = settings?.PromotionPassMark ?? 50m;
+
         var enrollments = await _dbContext.Enrollments
             .AsNoTracking()
             .Include(e => e.CourseSection)
@@ -323,10 +343,12 @@ public class StudentQueryHandlers :
             .ToListAsync(cancellationToken);
 
         var semesterGroups = enrollments
-            .GroupBy(e => e.CourseSection.Semester)
-            .OrderBy(g => g.Key.StartDate)
+            // Grouped by id: the query does not track entities, so each row carries its own copy of the semester.
+            .GroupBy(e => e.CourseSection.SemesterId)
+            .OrderBy(g => g.First().CourseSection.Semester.StartDate)
             .Select(g =>
             {
+                var semester = g.First().CourseSection.Semester;
                 var courses = g.Select(e => new CourseGradeItemDto(
                     e.CourseSection.Course.Code,
                     e.CourseSection.Course.Title,
@@ -336,7 +358,7 @@ public class StudentQueryHandlers :
                     e.GradeRecord.FinalScore,
                     e.GradeRecord.FinalLetterGrade,
                     e.GradeRecord.GradePoints,
-                    e.GradeRecord.GradePoints > 0m)).ToList();
+                    school ? e.GradeRecord.FinalScore >= passMark : e.GradeRecord.GradePoints > 0m)).ToList();
 
                 int creditsAttempted = courses.Sum(c => c.Credits);
                 int creditsEarned = courses.Where(c => c.IsPassed).Sum(c => c.Credits);
@@ -344,8 +366,8 @@ public class StudentQueryHandlers :
                 decimal semesterGpa = creditsAttempted > 0 ? Math.Round(weightedPoints / creditsAttempted, 2) : 0.00m;
 
                 return new SemesterGradeRecordDto(
-                    g.Key.Id,
-                    g.Key.Name,
+                    semester.Id,
+                    semester.Name,
                     semesterGpa,
                     creditsAttempted,
                     creditsEarned,
@@ -440,12 +462,12 @@ public class StudentQueryHandlers :
     {
         EnsureStudentOwnership(request.StudentId);
 
-        return await _dbContext.StudentInvoices
+        var invoices = await _dbContext.StudentInvoices
             .AsNoTracking()
             .Include(i => i.Semester)
             .Include(i => i.LineItems)
             .Where(i => i.StudentId == request.StudentId)
-            .OrderByDescending(i => i.CreatedAtUtc)
+            .OrderByDescending(i => i.BillingMonth).ThenByDescending(i => i.CreatedAtUtc)
             .Select(i => new StudentInvoiceDto(
                 i.Id,
                 i.InvoiceNumber,
@@ -461,8 +483,13 @@ public class StudentQueryHandlers :
                     li.Description,
                     li.TotalAmount.Amount,
                     li.TotalAmount.Currency,
-                    li.ItemType.ToString())).ToList()))
+                    li.ItemType.ToString())).ToList(),
+                i.BillingMonth))
             .ToListAsync(cancellationToken);
+
+        return invoices
+            .Select(i => i with { PeriodLabel = i.BillingMonth is { } m ? SMS.Application.Features.SchoolFees.SchoolFeeRules.MonthLabel(m) : i.SemesterName })
+            .ToList();
     }
 
     public async Task<List<StudentPaymentDto>> Handle(GetStudentPaymentsQuery request, CancellationToken cancellationToken)

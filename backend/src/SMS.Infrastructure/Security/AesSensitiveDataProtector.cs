@@ -10,14 +10,18 @@ public class AesSensitiveDataProtector : ISensitiveDataProtector
     private readonly byte[] _key;
 
     public AesSensitiveDataProtector(IConfiguration configuration)
+        : this(configuration["Security:DataProtectionKey"] ?? string.Empty)
     {
-        // 256-bit encryption key
-        string? rawKey = configuration["Security:DataProtectionKey"];
+    }
+
+    /// <summary>For tools and tests that have the key but no configuration.</summary>
+    public AesSensitiveDataProtector(string rawKey)
+    {
         if (string.IsNullOrWhiteSpace(rawKey))
             throw new InvalidOperationException("Security:DataProtectionKey is not configured.");
 
         byte[] keyBytes = Encoding.UTF8.GetBytes(rawKey);
-        _key = SHA256.HashData(keyBytes); // Ensure exactly 32 bytes (256 bits)
+        _key = SHA256.HashData(keyBytes); // 256-bit key
     }
 
     public string Protect(string plainText)

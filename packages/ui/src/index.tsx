@@ -33,6 +33,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 
+
+/** The institution's single currency. Amounts are shown as "ETB 1,234.50". */
+export const CURRENCY = "ETB";
+export const formatMoney = (amount: number | null | undefined, currency: string = CURRENCY): string =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(amount ?? 0);
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
@@ -471,7 +477,7 @@ export const FinancialHoldBanner: React.FC<{
             <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">
               You have an overdue tuition balance of{" "}
               <span className="font-bold font-mono tabular-nums">
-                ${outstandingAmount.toFixed(2)}
+                {formatMoney(outstandingAmount)}
               </span>
               . Course registration, Add/Drop, exam hall ticket generation, and official transcripts are locked.
             </p>
@@ -1490,7 +1496,7 @@ export const ReceiptPrintLayout: React.FC<ReceiptPrintProps> = ({
             <tr>
               <th className="py-2">Description</th>
               <th className="py-2 text-right">Tender</th>
-              <th className="py-2 text-right">Amount (USD)</th>
+              <th className="py-2 text-right">Amount (ETB)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -1500,7 +1506,7 @@ export const ReceiptPrintLayout: React.FC<ReceiptPrintProps> = ({
                   <td className="py-2.5 font-medium text-slate-900">{item.description}</td>
                   <td className="py-2.5 text-right text-slate-600">{paymentMethod}</td>
                   <td className="py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                    ${item.amount.toFixed(2)}
+                    {formatMoney(item.amount)}
                   </td>
                 </tr>
               ))
@@ -1509,7 +1515,7 @@ export const ReceiptPrintLayout: React.FC<ReceiptPrintProps> = ({
                 <td className="py-2.5 font-medium text-slate-900">Tuition & Institutional Fee Settlement</td>
                 <td className="py-2.5 text-right text-slate-600">{paymentMethod}</td>
                 <td className="py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                  ${amount.toFixed(2)}
+                  {formatMoney(amount)}
                 </td>
               </tr>
             )}
@@ -1520,7 +1526,7 @@ export const ReceiptPrintLayout: React.FC<ReceiptPrintProps> = ({
                 Total Amount Paid:
               </td>
               <td className="py-3 text-right font-mono font-bold text-slate-950 text-base tabular-nums">
-                ${amount.toFixed(2)}
+                {formatMoney(amount)}
               </td>
             </tr>
           </tfoot>
@@ -1737,9 +1743,221 @@ export const TranscriptPrintLayout: React.FC<TranscriptPrintProps> = ({
 
 
 // ==========================================
+// K-12 REPORT CARD (printable, verifiable)
+// ==========================================
+export interface ReportCardPrintSubject {
+  code: string;
+  title: string;
+  mark?: number | null;
+  descriptor?: string | null;
+  teacherName?: string | null;
+}
+
+/** The fields of the API's report card; the portals pass the card as it comes. */
+export interface ReportCardPrintProps {
+  schoolName: string;
+  studentName: string;
+  studentIdNumber: string;
+  gradeName: string;
+  className: string;
+  yearName: string;
+  semesterName: string;
+  isKindergarten: boolean;
+  subjects: ReportCardPrintSubject[];
+  average?: number | null;
+  rank?: number | null;
+  rankedOutOf?: number | null;
+  daysAbsent: number;
+  conduct?: string | null;
+  comment?: string | null;
+  homeroomTeacherName?: string | null;
+  approvedOn: string;
+  issuedOn: string;
+  verificationCode: string;
+  yearAverage?: number | null;
+  yearDecision?: string | null;
+  nextGradeName?: string | null;
+  /** Where the code can be checked; a QR code is printed when given. */
+  verificationUrl?: string;
+}
+
+const descriptorText: Record<string, string> = { Excellent: "Excellent", VeryGood: "Very good", Good: "Good", NeedsImprovement: "Needs improvement" };
+const conductText: Record<string, string> = { A: "A (Excellent)", B: "B (Very good)", C: "C (Good)", D: "D (Needs improvement)" };
+const decisionText = (decision: string, next?: string | null) =>
+  decision === "Promoted" ? `Promoted${next ? ` to ${next}` : ""}`
+  : decision === "PromotedOnCondition" ? `Promoted on condition${next ? ` to ${next}` : ""}`
+  : decision === "Completed" ? "Completed school"
+  : "Repeats the grade";
+const num = (n?: number | null) => (n === null || n === undefined ? "—" : (Math.round(n * 100) / 100).toString());
+
+export const ReportCardPrintLayout: React.FC<{ card: ReportCardPrintProps }> = ({ card }) => (
+  <div className="bg-white text-slate-950 p-6 sm:p-10 max-w-3xl mx-auto border border-slate-300 rounded-xl shadow-sm print:shadow-none print:border-none print:p-0">
+    <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 print:hidden">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="h-5 w-5 text-primary-600" />
+        <span className="text-sm font-semibold text-slate-800">Signed report card — it can be checked with its code</span>
+      </div>
+      <Button variant="outline" size="sm" onClick={() => window.print()}>
+        <Printer className="h-4 w-4 mr-1.5" />
+        Print
+      </Button>
+    </div>
+
+    <div className="text-center pb-4 border-b-2 border-slate-900">
+      <h1 className="text-2xl font-serif font-bold uppercase">{card.schoolName || "School"}</h1>
+      <p className="text-xs font-semibold text-slate-600 mt-1 uppercase tracking-wide">Report card · {card.semesterName}</p>
+    </div>
+
+    <div className="grid grid-cols-2 gap-4 text-xs my-4 bg-slate-50 p-4 rounded-lg">
+      <div>
+        <p className="text-slate-500 uppercase font-semibold">Pupil</p>
+        <p className="font-bold text-sm">{card.studentName}</p>
+        <p className="mt-1 text-slate-500 uppercase font-semibold">Student ID</p>
+        <p className="font-mono font-bold">{card.studentIdNumber}</p>
+      </div>
+      <div className="text-right">
+        <p className="text-slate-500 uppercase font-semibold">Class</p>
+        <p className="font-bold text-sm">{card.className}</p>
+        <p className="mt-1 text-slate-500 uppercase font-semibold">School year</p>
+        <p className="font-medium">{card.yearName}</p>
+      </div>
+    </div>
+
+    <table className="w-full text-xs text-left">
+      <thead className="text-[11px] text-slate-500 border-b border-slate-300">
+        <tr>
+          <th className="py-1.5">{card.isKindergarten ? "Learning area" : "Subject"}</th>
+          <th className="py-1.5">Teacher</th>
+          <th className="py-1.5 text-right w-32">{card.isKindergarten ? "Result" : "Mark (out of 100)"}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100">
+        {card.subjects.map((s) => (
+          <tr key={s.code}>
+            <td className="py-1.5 font-medium">{s.title}</td>
+            <td className="py-1.5 text-slate-600">{s.teacherName ?? "—"}</td>
+            <td className="py-1.5 text-right font-mono font-semibold">{card.isKindergarten ? (s.descriptor ? descriptorText[s.descriptor] ?? s.descriptor : "—") : num(s.mark)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+      {!card.isKindergarten && (
+        <div className="rounded-lg bg-slate-50 p-3"><p className="text-slate-500 uppercase font-semibold">Average</p><p className="text-lg font-bold">{num(card.average)}</p></div>
+      )}
+      {!card.isKindergarten && card.rank != null && (
+        <div className="rounded-lg bg-slate-50 p-3"><p className="text-slate-500 uppercase font-semibold">Rank in class</p><p className="text-lg font-bold">{card.rank} of {card.rankedOutOf}</p></div>
+      )}
+      <div className="rounded-lg bg-slate-50 p-3"><p className="text-slate-500 uppercase font-semibold">Days absent</p><p className="text-lg font-bold">{card.daysAbsent}</p></div>
+      <div className="rounded-lg bg-slate-50 p-3"><p className="text-slate-500 uppercase font-semibold">Conduct</p><p className="text-sm font-bold">{card.conduct ? conductText[card.conduct] ?? card.conduct : "—"}</p></div>
+    </div>
+
+    {card.comment && (
+      <div className="mt-4 text-xs">
+        <p className="text-slate-500 uppercase font-semibold">Homeroom teacher's comment</p>
+        <p className="mt-1 italic">“{card.comment}”</p>
+      </div>
+    )}
+
+    {card.yearDecision && (
+      <div className="mt-4 rounded-lg border-2 border-slate-900 p-3 text-sm flex items-center justify-between">
+        <span className="font-semibold uppercase text-xs">Year result</span>
+        <span className="font-bold">
+          {card.yearAverage != null && !card.isKindergarten ? `Year average ${num(card.yearAverage)} · ` : ""}
+          {decisionText(card.yearDecision, card.nextGradeName)}
+        </span>
+      </div>
+    )}
+
+    <div className="mt-8 pt-4 border-t border-slate-200 grid grid-cols-2 gap-4 items-end text-xs">
+      <div className="space-y-1">
+        <p>Approved: <span className="font-medium">{card.approvedOn}</span></p>
+        <p>Printed: <span className="font-medium">{card.issuedOn}</span></p>
+        <div className="flex items-center gap-3 pt-2">
+          {card.verificationUrl && <QRCodeSVG value={card.verificationUrl} size={64} />}
+          <div className="text-[10px] text-slate-600">
+            <p className="font-semibold uppercase text-slate-900">Verify this report card</p>
+            <p className="font-mono text-xs text-slate-900">{card.verificationCode}</p>
+            {card.verificationUrl && <p className="break-all text-slate-500">{card.verificationUrl}</p>}
+          </div>
+        </div>
+      </div>
+      <div className="text-right space-y-6">
+        <div className="inline-block border-t border-slate-900 pt-1 w-48 text-center">
+          <p className="text-[10px] text-slate-500">Homeroom teacher{card.homeroomTeacherName ? ` — ${card.homeroomTeacherName}` : ""}</p>
+        </div>
+        <div className="inline-block border-t border-slate-900 pt-1 w-48 text-center">
+          <p className="text-[10px] text-slate-500">Principal</p>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// ==========================================
+// FIRST SIGN-IN (the one-time password from a school sign-in slip)
+// ==========================================
+export interface FirstSignInFormProps {
+  /** Resolve when the password is saved; throw to keep the form open. */
+  onSubmit: (newPassword: string) => Promise<void>;
+  onCancel: () => void;
+  error?: string | null;
+  busy?: boolean;
+}
+
+/** Shown after someone signs in with the one-time password from their sign-in slip: they choose their own password. */
+export const FirstSignInForm: React.FC<FirstSignInFormProps> = ({ onSubmit, onCancel, error, busy }) => {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [mismatch, setMismatch] = useState(false);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== confirm) {
+      setMismatch(true);
+      return;
+    }
+    setMismatch(false);
+    void onSubmit(password);
+  };
+
+  const message = mismatch ? "The two passwords are not the same." : error;
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-10">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 shadow-lift"
+        aria-label="Choose your password"
+      >
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Choose your password</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            The password on your sign-in slip works only once. Choose your own password now; you will use it every time you sign in.
+          </p>
+        </div>
+        {message && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {message}
+          </div>
+        )}
+        <Input label="New password (at least 12 characters)" type="password" autoComplete="new-password" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <Input label="Type it again" type="password" autoComplete="new-password" minLength={12} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+        <p className="text-xs text-slate-500 dark:text-slate-400">Tip: a short sentence you will remember, such as three or four words, makes a good password.</p>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Back</Button>
+          <Button type="submit" variant="primary" className="flex-1" disabled={busy}>{busy ? "Saving..." : "Save my password"}</Button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+// ==========================================
 // LOGIN FORM (shared by the student and staff portals)
 // ==========================================
 export interface LoginFormValues {
+  /** What the person typed to sign in: an email, a pupil's student ID or a guardian's phone number. */
   email: string;
   password: string;
   mfaCode?: string;
@@ -1758,10 +1976,14 @@ export interface LoginFormProps {
   onCancelMfa?: () => void;
   /** Shows a "Forgot password?" link when provided. */
   onForgotPassword?: () => void;
+  /** A success message above the form, such as "Your password is saved". */
+  notice?: string | null;
+  /** Fills in the sign-in name, e.g. after the person chose their password on first sign-in. */
+  initialLogin?: string;
 }
 
-export const LoginForm: React.FC<LoginFormProps> = ({ title, subtitle, onSubmit, error, requiresMfa, busy, onCancelMfa, onForgotPassword }) => {
-  const [email, setEmail] = useState("");
+export const LoginForm: React.FC<LoginFormProps> = ({ title, subtitle, onSubmit, error, requiresMfa, busy, onCancelMfa, onForgotPassword, notice, initialLogin }) => {
+  const [email, setEmail] = useState(initialLogin ?? "");
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
 
@@ -1800,6 +2022,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({ title, subtitle, onSubmit,
             {subtitle && <p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
           </div>
 
+          {notice && !error && (
+            <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+              {notice}
+            </div>
+          )}
           {error && (
             <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}
@@ -1808,7 +2035,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ title, subtitle, onSubmit,
 
           {!requiresMfa ? (
             <>
-              <Input label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Input
+                label="Email, student ID or phone number"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
               <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </>
           ) : (

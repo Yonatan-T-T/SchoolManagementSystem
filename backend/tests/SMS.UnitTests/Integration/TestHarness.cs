@@ -42,6 +42,8 @@ public sealed class TestHarness : IDisposable
         services.AddScoped<ISMSDbContext>(sp => sp.GetRequiredService<SMSDbContext>());
         services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
         services.AddSingleton<ITotpService, TotpService>();
+        // Real AES-GCM column encryption, as in production.
+        services.AddSingleton<ISensitiveDataProtector>(new AesSensitiveDataProtector("unit-test-data-protection-key-0123456789"));
         services.AddSingleton<IOptions<DocumentSigningSettings>>(Options.Create(new DocumentSigningSettings()));
         services.AddSingleton<IDocumentSigner, DocumentSigner>();
         services.AddSingleton<IOptions<JwtSettings>>(Options.Create(new JwtSettings

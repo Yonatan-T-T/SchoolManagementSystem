@@ -31,7 +31,14 @@ public class FeeStructureConfiguration : IEntityTypeConfiguration<FeeStructure>
             b.Property(m => m.Currency).HasColumnName("LabFeeRateCurrency").HasMaxLength(3).IsRequired();
         });
 
+        builder.OwnsOne(fs => fs.MonthlyFee, b =>
+        {
+            b.Property(m => m.Amount).HasColumnName("MonthlyFeeAmount").HasPrecision(18, 2).IsRequired();
+            b.Property(m => m.Currency).HasColumnName("MonthlyFeeCurrency").HasMaxLength(3).IsRequired();
+        });
+
         builder.Property(fs => fs.LatePenaltyPercentage).HasPrecision(5, 2);
+        builder.Property(fs => fs.Basis).HasConversion<int>();
 
         builder.HasOne(fs => fs.Program)
             .WithMany()
@@ -95,6 +102,8 @@ public class StudentInvoiceConfiguration : IEntityTypeConfiguration<StudentInvoi
         builder.HasIndex(si => si.StudentId);
         builder.HasIndex(si => si.SemesterId);
         builder.HasIndex(si => si.Status);
+        // One monthly bill per pupil per month, so generating a month twice never charges twice.
+        builder.HasIndex(si => new { si.StudentId, si.BillingMonth }).IsUnique().HasFilter("\"BillingMonth\" IS NOT NULL");
 
         builder.OwnsOne(si => si.TotalTuition, b =>
         {

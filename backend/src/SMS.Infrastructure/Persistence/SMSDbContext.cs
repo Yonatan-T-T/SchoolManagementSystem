@@ -8,6 +8,7 @@ using SMS.Domain.Entities.Coursework;
 using SMS.Domain.Entities.Exams;
 using SMS.Domain.Entities.Faculty;
 using SMS.Domain.Entities.Finance;
+using SMS.Domain.Entities.Institution;
 using SMS.Domain.Entities.Security;
 using SMS.Domain.Entities.Students;
 using SMS.Domain.Interfaces;
@@ -17,11 +18,23 @@ namespace SMS.Infrastructure.Persistence;
 public class SMSDbContext : DbContext, IUnitOfWork, ISMSDbContext
 {
     private readonly IMediator? _mediator;
+    private readonly ISensitiveDataProtector? _protector;
 
-    public SMSDbContext(DbContextOptions<SMSDbContext> options, IMediator? mediator = null)
+    public SMSDbContext(DbContextOptions<SMSDbContext> options, IMediator? mediator = null, ISensitiveDataProtector? protector = null)
         : base(options)
     {
         _mediator = mediator;
+        _protector = protector;
+    }
+
+    /// <summary>True when sensitive columns are encrypted at rest. Part of the EF model cache key (see <see cref="SmsModelCacheKeyFactory"/>).</summary>
+    internal bool EncryptsSensitiveColumns => _protector != null;
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        // The model differs with and without encryption, so it must be cached separately for each.
+        optionsBuilder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory, SmsModelCacheKeyFactory>();
+        base.OnConfiguring(optionsBuilder);
     }
 
     // Security & Auth
@@ -33,6 +46,7 @@ public class SMSDbContext : DbContext, IUnitOfWork, ISMSDbContext
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+    public DbSet<InstitutionSettings> InstitutionSettings => Set<InstitutionSettings>();
 
     // Academics
     public DbSet<Department> Departments => Set<Department>();
@@ -43,6 +57,15 @@ public class SMSDbContext : DbContext, IUnitOfWork, ISMSDbContext
     public DbSet<CoursePrerequisite> CoursePrerequisites => Set<CoursePrerequisite>();
     public DbSet<CourseSection> CourseSections => Set<CourseSection>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<GradeSubject> GradeSubjects => Set<GradeSubject>();
+    public DbSet<ClassGroup> ClassGroups => Set<ClassGroup>();
+    public DbSet<ClassGroupMember> ClassGroupMembers => Set<ClassGroupMember>();
+    public DbSet<DailyAttendanceRecord> DailyAttendanceRecords => Set<DailyAttendanceRecord>();
+    public DbSet<AssessmentComponent> AssessmentComponents => Set<AssessmentComponent>();
+    public DbSet<AssessmentScore> AssessmentScores => Set<AssessmentScore>();
+    public DbSet<ResultSheet> ResultSheets => Set<ResultSheet>();
+    public DbSet<TermResult> TermResults => Set<TermResult>();
+    public DbSet<YearResult> YearResults => Set<YearResult>();
     public DbSet<SMS.Domain.Entities.Students.MessageThread> MessageThreads => Set<SMS.Domain.Entities.Students.MessageThread>();
     public DbSet<SMS.Domain.Entities.Students.Message> Messages => Set<SMS.Domain.Entities.Students.Message>();
     public DbSet<SMS.Domain.Entities.Students.IssuedDocument> IssuedDocuments => Set<SMS.Domain.Entities.Students.IssuedDocument>();
@@ -102,6 +125,15 @@ public class SMSDbContext : DbContext, IUnitOfWork, ISMSDbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SMSDbContext).Assembly);
+
+        // Encrypt sensitive columns at rest (AES-GCM). Rows written before encryption was switched on are still read
+        // correctly (Unprotect passes plaintext through) and are encrypted on the next write or by SensitiveColumnBackfill.
+        if (_protector != null)
+        {
+            var encrypted = new Converters.EncryptedConverter(_protector);
+            modelBuilder.Entity<User>().Property(u => u.NationalId).HasConversion(encrypted);
+            modelBuilder.Entity<User>().Property(u => u.MfaSecret).HasConversion(encrypted);
+        }
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -204,4 +236,13 @@ public class SMSDbContext : DbContext, IUnitOfWork, ISMSDbContext
             await Database.RollbackTransactionAsync(cancellationToken);
         }
     }
+}
+
+/// <summary>Caches the EF model separately for contexts with and without column encryption.</summary>
+internal sealed class SmsModelCacheKeyFactory : Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory
+{
+    public object Create(DbContext context, bool designTime) =>
+        context is SMSDbContext sms
+            ? (context.GetType(), sms.EncryptsSensitiveColumns, designTime)
+            : (object)(context.GetType(), designTime);
 }

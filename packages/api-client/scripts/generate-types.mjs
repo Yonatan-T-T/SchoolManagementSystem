@@ -1,5 +1,7 @@
 // Re-exports every OpenAPI schema as a named TypeScript type: `export type CourseSectionDto = components["schemas"]["CourseSectionDto"]`.
-// Run via `pnpm generate:api` after `dotnet swagger tofile` has refreshed openapi.json.
+// Run via `pnpm generate:api` after refreshing openapi.json from the running dev API:
+//   curl -o openapi.json http://127.0.0.1:5050/swagger/v1/swagger.json
+// (`dotnet swagger tofile` cannot load the .NET 10 host with Swashbuckle 9.)
 import { readFileSync, writeFileSync } from "node:fs";
 
 const spec = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));

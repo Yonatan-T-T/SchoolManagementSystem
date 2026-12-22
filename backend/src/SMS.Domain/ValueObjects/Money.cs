@@ -2,7 +2,7 @@ namespace SMS.Domain.ValueObjects;
 
 public record Money : IComparable<Money>
 {
-    public const string DefaultCurrency = "USD";
+    public const string DefaultCurrency = "ETB"; // Ethiopian Birr: the institution's single operating currency
     public decimal Amount { get; init; }
     public string Currency { get; init; } = DefaultCurrency;
 

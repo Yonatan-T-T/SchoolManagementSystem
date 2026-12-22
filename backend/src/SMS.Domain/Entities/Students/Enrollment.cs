@@ -59,6 +59,18 @@ public class Enrollment : BaseEntity, IConcurrencyAware
         MarkUpdated();
     }
 
+    /// <summary>
+    /// K-12: a pupil moved to another class of the same grade keeps this enrolment, and the marks on it, in the new
+    /// class's subject class for the same subject and semester.
+    /// </summary>
+    public void MoveToSection(Guid courseSectionId)
+    {
+        if (Status != EnrollmentStatus.Enrolled)
+            throw new InvalidOperationException($"Cannot move an enrollment with status {Status}.");
+        CourseSectionId = courseSectionId;
+        MarkUpdated();
+    }
+
     public void Withdraw(string reason)
     {
         if (Status != EnrollmentStatus.Enrolled)

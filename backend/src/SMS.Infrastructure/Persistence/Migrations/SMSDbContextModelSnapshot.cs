@@ -17,7 +17,7 @@ namespace SMS.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -49,6 +49,79 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AcademicCalendarYears");
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.AssessmentComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("SemesterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SemesterId");
+
+                    b.HasIndex("CourseId", "SemesterId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("AssessmentComponents", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.AssessmentScore", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssessmentComponentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EnteredByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GradeRecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessmentComponentId");
+
+                    b.HasIndex("GradeRecordId", "AssessmentComponentId")
+                        .IsUnique();
+
+                    b.ToTable("AssessmentScores", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.AttendanceRecord", b =>
@@ -91,6 +164,99 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("AttendanceRecords", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ClassGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AcademicCalendarYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("HomeroomTeacherUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SectionCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeroomTeacherUserId");
+
+                    b.HasIndex("ProgramId");
+
+                    b.HasIndex("AcademicCalendarYearId", "ProgramId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ClassGroups", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ClassGroupMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AcademicCalendarYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("JoinedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("LeaveReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("LeftOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicCalendarYearId");
+
+                    b.HasIndex("ClassGroupId", "StudentId");
+
+                    b.HasIndex("StudentId", "AcademicCalendarYearId")
+                        .IsUnique()
+                        .HasFilter("\"LeftOn\" IS NULL");
+
+                    b.ToTable("ClassGroupMembers", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Course", b =>
@@ -214,6 +380,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClassGroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
 
@@ -261,6 +430,8 @@ namespace SMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClassGroupId");
+
                     b.HasIndex("InstructorId");
 
                     b.HasIndex("SemesterId");
@@ -269,6 +440,48 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CourseSections", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.DailyAttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MarkedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassGroupId", "Date");
+
+                    b.HasIndex("StudentId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("DailyAttendanceRecords", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Department", b =>
@@ -326,6 +539,40 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.ToTable("EvaluationSubmissions", (string)null);
                 });
 
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.GradeSubject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PeriodsPerWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .IsUnique();
+
+                    b.HasIndex("ProgramId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("GradeSubjects", (string)null);
+                });
+
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Program", b =>
                 {
                     b.Property<Guid>("Id")
@@ -345,6 +592,14 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DepartmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("GradeOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<decimal>("MinimumGraduationGpa")
                         .HasPrecision(3, 2)
                         .HasColumnType("numeric(3,2)");
@@ -353,6 +608,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("Stage")
+                        .HasColumnType("integer");
 
                     b.Property<int>("TotalCreditsRequired")
                         .HasColumnType("integer");
@@ -367,7 +625,72 @@ namespace SMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("GradeOrder")
+                        .IsUnique()
+                        .HasFilter("\"GradeOrder\" IS NOT NULL");
+
                     b.ToTable("Programs", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ResultSheet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AcademicCalendarYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReturnNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("SemesterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicCalendarYearId");
+
+                    b.HasIndex("SemesterId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("ClassGroupId", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 2");
+
+                    b.HasIndex("ClassGroupId", "SemesterId")
+                        .IsUnique()
+                        .HasFilter("\"SemesterId\" IS NOT NULL");
+
+                    b.ToTable("ResultSheets", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Semester", b =>
@@ -417,6 +740,123 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("AcademicCalendarYearId");
 
                     b.ToTable("Semesters");
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.TermResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Average")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("Conduct")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DaysAbsent")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RankedOutOf")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SemesterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SubjectCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SemesterId");
+
+                    b.HasIndex("ClassGroupId", "SemesterId");
+
+                    b.HasIndex("StudentId", "SemesterId")
+                        .IsUnique();
+
+                    b.ToTable("TermResults", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.YearResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AcademicCalendarYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Average")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Decision")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("NextProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ProposedDecision")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicCalendarYearId");
+
+                    b.HasIndex("ClassGroupId");
+
+                    b.HasIndex("NextProgramId");
+
+                    b.HasIndex("ProgramId");
+
+                    b.HasIndex("StudentId", "AcademicCalendarYearId")
+                        .IsUnique();
+
+                    b.ToTable("YearResults", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Coursework.Assignment", b =>
@@ -634,6 +1074,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("OldScore")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("ProposedMarksJson")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("ReviewedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -680,6 +1123,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Descriptor")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
@@ -1112,6 +1558,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("AcademicCalendarYearId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Basis")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -1605,6 +2054,12 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("BillingMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("BillingProgramId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1648,6 +2103,10 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status");
 
                     b.HasIndex("StudentId");
+
+                    b.HasIndex("StudentId", "BillingMonth")
+                        .IsUnique()
+                        .HasFilter("\"BillingMonth\" IS NOT NULL");
 
                     b.ToTable("StudentInvoices", (string)null);
                 });
@@ -1742,6 +2201,48 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("VerifiedByUserId");
 
                     b.ToTable("StudentPayments", (string)null);
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Institution.InstitutionSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HoldReportCardForUnpaidFees")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("PromotionPassMark")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("PupilSignInFromGrade")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SchoolName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("ShowClassRank")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowEthiopianCalendar")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InstitutionSettings", (string)null);
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Security.AuditLog", b =>
@@ -2012,7 +2513,6 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -2041,13 +2541,19 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LockoutEndUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("MfaLastUsedStep")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("MfaSecret")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("NationalId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -2063,13 +2569,25 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("bytea");
 
+                    b.Property<DateTime?>("TemporaryPasswordExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasFilter("\"Username\" IS NOT NULL");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -2841,6 +3359,87 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.ToTable("WaitlistEntries", (string)null);
                 });
 
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.AssessmentComponent", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.AssessmentScore", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.AssessmentComponent", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Coursework.GradeRecord", null)
+                        .WithMany()
+                        .HasForeignKey("GradeRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ClassGroup", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.AcademicCalendarYear", "Year")
+                        .WithMany()
+                        .HasForeignKey("AcademicCalendarYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Security.User", "HomeroomTeacher")
+                        .WithMany()
+                        .HasForeignKey("HomeroomTeacherUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Program", "Grade")
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Grade");
+
+                    b.Navigation("HomeroomTeacher");
+
+                    b.Navigation("Year");
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ClassGroupMember", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.AcademicCalendarYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicCalendarYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", "ClassGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Students.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassGroup");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Course", b =>
                 {
                     b.HasOne("SMS.Domain.Entities.Academics.Department", "Department")
@@ -2873,6 +3472,11 @@ namespace SMS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.CourseSection", b =>
                 {
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SMS.Domain.Entities.Academics.Course", "Course")
                         .WithMany("Sections")
                         .HasForeignKey("CourseId")
@@ -2897,6 +3501,21 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Semester");
                 });
 
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.DailyAttendanceRecord", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Department", b =>
                 {
                     b.HasOne("SMS.Domain.Entities.Security.User", "Dean")
@@ -2914,6 +3533,25 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Head");
                 });
 
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.GradeSubject", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Program", "Grade")
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Grade");
+                });
+
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Program", b =>
                 {
                     b.HasOne("SMS.Domain.Entities.Academics.Department", "Department")
@@ -2925,6 +3563,26 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ResultSheet", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.AcademicCalendarYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicCalendarYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Semester", b =>
                 {
                     b.HasOne("SMS.Domain.Entities.Academics.AcademicCalendarYear", "AcademicCalendarYear")
@@ -2934,6 +3592,59 @@ namespace SMS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("AcademicCalendarYear");
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.TermResult", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Semester", null)
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.YearResult", b =>
+                {
+                    b.HasOne("SMS.Domain.Entities.Academics.AcademicCalendarYear", null)
+                        .WithMany()
+                        .HasForeignKey("AcademicCalendarYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.ClassGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Program", null)
+                        .WithMany()
+                        .HasForeignKey("NextProgramId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SMS.Domain.Entities.Academics.Program", null)
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Domain.Entities.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Coursework.Assignment", b =>
@@ -3248,6 +3959,30 @@ namespace SMS.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("FeeStructureId");
                         });
 
+                    b.OwnsOne("SMS.Domain.ValueObjects.Money", "MonthlyFee", b1 =>
+                        {
+                            b1.Property<Guid>("FeeStructureId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("MonthlyFeeAmount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("MonthlyFeeCurrency");
+
+                            b1.HasKey("FeeStructureId");
+
+                            b1.ToTable("FeeStructures");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FeeStructureId");
+                        });
+
                     b.OwnsOne("SMS.Domain.ValueObjects.Money", "PerCreditRate", b1 =>
                         {
                             b1.Property<Guid>("FeeStructureId")
@@ -3299,6 +4034,9 @@ namespace SMS.Infrastructure.Persistence.Migrations
                     b.Navigation("AcademicCalendarYear");
 
                     b.Navigation("LabFeeRate")
+                        .IsRequired();
+
+                    b.Navigation("MonthlyFee")
                         .IsRequired();
 
                     b.Navigation("PerCreditRate")
@@ -4221,6 +4959,11 @@ namespace SMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("SMS.Domain.Entities.Academics.AcademicCalendarYear", b =>
                 {
                     b.Navigation("Semesters");
+                });
+
+            modelBuilder.Entity("SMS.Domain.Entities.Academics.ClassGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("SMS.Domain.Entities.Academics.Course", b =>

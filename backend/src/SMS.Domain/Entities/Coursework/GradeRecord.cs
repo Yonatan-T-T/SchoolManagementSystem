@@ -22,6 +22,8 @@ public class GradeRecord : BaseEntity, IConcurrencyAware
     public decimal FinalScore { get; private set; } = 0m;
     public string FinalLetterGrade { get; private set; } = "F";
     public decimal GradePoints { get; private set; } = 0.00m;
+    /// <summary>K-12 kindergarten: a description per learning area instead of a mark.</summary>
+    public DescriptiveResult? Descriptor { get; private set; }
 
     public bool IsLocked { get; private set; } = false;
     public DateTime? SubmittedToRegistrarAtUtc { get; private set; }
@@ -40,6 +42,13 @@ public class GradeRecord : BaseEntity, IConcurrencyAware
         IsLocked = false;
     }
 
+    /// <summary>K-12: the marks follow a pupil who moves to another class of the same grade.</summary>
+    public void MoveToSection(Guid courseSectionId)
+    {
+        CourseSectionId = courseSectionId;
+        MarkUpdated();
+    }
+
     public void UpdateScores(decimal continuousScore, decimal examScore)
     {
         if (IsLocked)
@@ -52,6 +61,41 @@ public class GradeRecord : BaseEntity, IConcurrencyAware
         FinalScore = Math.Round(ContinuousAssessmentScore + ExamScore, 2);
 
         (FinalLetterGrade, GradePoints) = CalculateScale(FinalScore);
+        MarkUpdated();
+    }
+
+    /// <summary>
+    /// K-12: the subject mark is the total of its assessments, out of 100. Schools have no letter grades or GPA, so the letter
+    /// stays empty and the points stay 0 (nothing in a school reads them).
+    /// </summary>
+    public void SetSchoolMark(decimal total)
+    {
+        if (IsLocked)
+            throw new InvalidOperationException("These marks have been submitted. Ask for a mark change instead.");
+        ApplySchoolMark(total, null);
+    }
+
+    /// <summary>K-12 kindergarten: sets the description for the learning area.</summary>
+    public void SetDescriptor(DescriptiveResult? descriptor)
+    {
+        if (IsLocked)
+            throw new InvalidOperationException("These results have been submitted. Ask for a change instead.");
+        ApplySchoolMark(0m, descriptor);
+    }
+
+    /// <summary>K-12: an approved mark change, applied after submission.</summary>
+    public void ApplySchoolCorrection(decimal total, DescriptiveResult? descriptor) => ApplySchoolMark(total, descriptor);
+
+    private void ApplySchoolMark(decimal total, DescriptiveResult? descriptor)
+    {
+        if (total < 0 || total > 100)
+            throw new ArgumentOutOfRangeException(nameof(total), "A subject mark must be between 0 and 100.");
+        ContinuousAssessmentScore = 0m;
+        ExamScore = 0m;
+        FinalScore = Math.Round(total, 2);
+        FinalLetterGrade = string.Empty;
+        GradePoints = 0m;
+        Descriptor = descriptor;
         MarkUpdated();
     }
 
@@ -140,6 +184,8 @@ public class GradeChangeRequest : BaseEntity
     public string OldGrade { get; private set; } = string.Empty;
     public string NewGrade { get; private set; } = string.Empty;
     public string Justification { get; private set; } = string.Empty;
+    /// <summary>K-12: the proposed mark for each assessment (and the kindergarten description), as JSON. Null for a university change.</summary>
+    public string? ProposedMarksJson { get; private set; }
 
     public ApprovalStatus Status { get; private set; } = ApprovalStatus.Pending;
     public Guid? ReviewedByUserId { get; private set; }
@@ -171,6 +217,11 @@ public class GradeChangeRequest : BaseEntity
         Justification = justification.Trim();
         Status = ApprovalStatus.Pending;
     }
+
+    /// <summary>K-12: a change to submitted marks, proposed per assessment.</summary>
+    public static GradeChangeRequest ForSchoolMarks(Guid gradeRecordId, Guid teacherId, decimal oldScore, decimal newScore,
+        string oldText, string newText, string justification, string proposedMarksJson) =>
+        new(gradeRecordId, teacherId, oldScore, newScore, oldText, newText, justification) { ProposedMarksJson = proposedMarksJson };
 
     public void Approve(Guid reviewerId, string? notes)
     {

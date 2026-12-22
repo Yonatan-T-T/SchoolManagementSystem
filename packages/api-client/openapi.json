@@ -1,5 +1,5 @@
 {
-  "openapi": "3.0.1",
+  "openapi": "3.0.4",
   "info": {
     "title": "University Management System API (SMS/LMS)",
     "description": "Enterprise-grade RESTful API with Argon2id, JWT, RBAC/ABAC, and Double-Entry Tuition Ledger.",
@@ -870,6 +870,37 @@
         }
       }
     },
+    "/api/Auth/first-sign-in": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFirstSignInCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFirstSignInCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFirstSignInCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Auth/login": {
       "post": {
         "tags": [
@@ -1460,6 +1491,925 @@
               "text/json": {
                 "schema": {
                   "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/years": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolYearDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolYearDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolYearDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpSchoolYearCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpSchoolYearCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpSchoolYearCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/semesters/{semesterId}/make-current": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/classes/grades": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GradeLevelDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GradeLevelDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GradeLevelDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpGradesCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpGradesCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUpGradesCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/grades/{programId}/subjects": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.AddSubjectRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.AddSubjectRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.AddSubjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeSubjectDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeSubjectDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradeSubjectDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/subjects/{gradeSubjectId}": {
+      "put": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "gradeSubjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "gradeSubjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/classes": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "yearId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassGroupSummaryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassGroupSummaryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassGroupSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassGroupCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassGroupCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassGroupCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassGroupDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassGroupDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassGroupDetailDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateClassRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateClassRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}/subjects/{courseId}": {
+      "put": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}/unplaced-pupils": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnplacedPupilDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnplacedPupilDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnplacedPupilDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}/pupils": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.PlacePupilsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.PlacePupilsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.PlacePupilsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}/pupils/{studentId}/remove": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.RemovePupilRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.RemovePupilRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.RemovePupilRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/classes/teachers": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherLookupDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherLookupDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherLookupDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/homeroom": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeroomClassDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeroomClassDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeroomClassDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{classGroupId}/register": {
+      "get": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyRegisterDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyRegisterDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyRegisterDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Classes"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.SaveRegisterRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.SaveRegisterRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ClassesController.SaveRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
                 }
               }
             }
@@ -3858,6 +4808,227 @@
         }
       }
     },
+    "/api/Finance/monthly-fees": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "parameters": [
+          {
+            "name": "academicCalendarYearId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyFeesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyFeesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyFeesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMonthlyFeeCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMonthlyFeeCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMonthlyFeeCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Finance/monthly-bills": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "parameters": [
+          {
+            "name": "academicCalendarYearId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthBillDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthBillDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthBillDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Finance/monthly-bills/generate": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateMonthlyBillsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateMonthlyBillsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateMonthlyBillsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyBillingResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyBillingResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyBillingResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Finance/monthly-bills/late-fees": {
+      "post": {
+        "tags": [
+          "Finance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateFeesResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateFeesResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateFeesResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/guardian/children": {
       "get": {
         "tags": [
@@ -3988,6 +5159,135 @@
         }
       }
     },
+    "/api/guardian/children/{studentId}/class": {
+      "get": {
+        "tags": [
+          "Guardian"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guardian/children/{studentId}/report-cards": {
+      "get": {
+        "tags": [
+          "Guardian"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guardian/children/{studentId}/report-cards/{semesterId}": {
+      "get": {
+        "tags": [
+          "Guardian"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/guardian/children/{studentId}/degree-audit": {
       "get": {
         "tags": [
@@ -4007,6 +5307,110 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Institution": {
+      "get": {
+        "tags": [
+          "Institution"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionProfileDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionProfileDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Institution/settings": {
+      "get": {
+        "tags": [
+          "Institution"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Institution"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstitutionSettingsCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstitutionSettingsCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstitutionSettingsCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionSettingsDto"
+                }
+              }
+            }
           }
         }
       }
@@ -6578,6 +7982,1171 @@
         }
       }
     },
+    "/api/results/sections/{sectionId}/marks": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "sectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarksheetDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarksheetDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarksheetDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "sectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SaveMarksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SaveMarksRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SaveMarksRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/sections/{sectionId}/assessments": {
+      "put": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "sectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SetAssessmentsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SetAssessmentsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.SetAssessmentsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentComponentDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentComponentDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentComponentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/sections/{sectionId}/submit": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "sectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/marks/{gradeRecordId}/request-change": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "gradeRecordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.MarkChangeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.MarkChangeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.MarkChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultSemesterDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultSemesterDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultSemesterDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassResultsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassResultsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassResultsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/conduct": {
+      "put": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.ConductRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.ConductRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.ConductRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/submit": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/return": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/approve": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/pending": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingResultSheetDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingResultSheetDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendingResultSheetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/promotion": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionListDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.PromotionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.PromotionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.PromotionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/promotion/submit": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/promotion/return": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SMS.API.Controllers.ResultsController.NoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/classes/{classGroupId}/promotion/approve": {
+      "post": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOutcomeDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOutcomeDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOutcomeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/students/{studentId}/report-cards": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/results/students/{studentId}/report-cards/{semesterId}": {
+      "get": {
+        "tags": [
+          "Results"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/school-accounts/classes/{classGroupId}": {
+      "get": {
+        "tags": [
+          "SchoolAccounts"
+        ],
+        "parameters": [
+          {
+            "name": "classGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassAccountsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassAccountsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassAccountsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/school-accounts/pupils/{studentId}/guardians": {
+      "post": {
+        "tags": [
+          "SchoolAccounts"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGuardianRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGuardianRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGuardianRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddGuardianResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddGuardianResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddGuardianResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/school-accounts/pupils/{studentId}/guardians/{linkId}": {
+      "delete": {
+        "tags": [
+          "SchoolAccounts"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/school-accounts/slips": {
+      "post": {
+        "tags": [
+          "SchoolAccounts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSignInSlipsCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSignInSlipsCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSignInSlipsCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignInSlipDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignInSlipDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignInSlipDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Secretary/students/{studentId}/verification-letter": {
       "get": {
         "tags": [
@@ -6621,7 +9190,7 @@
     "/": {
       "get": {
         "tags": [
-          "SMS.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+          "SMS.API"
         ],
         "responses": {
           "200": {
@@ -6633,7 +9202,7 @@
     "/api/health": {
       "get": {
         "tags": [
-          "SMS.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+          "SMS.API"
         ],
         "operationId": "HealthCheck",
         "responses": {
@@ -6646,7 +9215,7 @@
     "/api/health/ready": {
       "get": {
         "tags": [
-          "SMS.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+          "SMS.API"
         ],
         "operationId": "ReadinessCheck",
         "responses": {
@@ -6792,6 +9361,132 @@
                   "items": {
                     "$ref": "#/components/schemas/StudentAttendanceSummaryDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Student/{studentId}/class": {
+      "get": {
+        "tags": [
+          "Student"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilClassStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Student/{studentId}/report-cards": {
+      "get": {
+        "tags": [
+          "Student"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Student/{studentId}/report-cards/{semesterId}": {
+      "get": {
+        "tags": [
+          "Student"
+        ],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "semesterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCardDto"
                 }
               }
             }
@@ -8782,6 +11477,60 @@
         },
         "additionalProperties": false
       },
+      "AddGuardianRequest": {
+        "required": [
+          "firstName",
+          "lastName",
+          "relationship"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AddGuardianResultDto": {
+        "required": [
+          "guardianUserId",
+          "linkId",
+          "newAccount",
+          "slip"
+        ],
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guardianUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "newAccount": {
+            "type": "boolean"
+          },
+          "slip": {
+            "$ref": "#/components/schemas/SignInSlipDto"
+          }
+        },
+        "additionalProperties": false
+      },
       "AddNoteRequest": {
         "required": [
           "text",
@@ -8800,7 +11549,6 @@
       },
       "AdminUserDto": {
         "required": [
-          "email",
           "fullName",
           "id",
           "isActive",
@@ -8815,7 +11563,8 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "fullName": {
             "type": "string"
@@ -8838,6 +11587,10 @@
           "lastLoginAtUtc": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -8925,7 +11678,6 @@
       "AdmitStudentRequest": {
         "required": [
           "admissionDate",
-          "email",
           "firstName",
           "lastName",
           "programId"
@@ -8939,7 +11691,8 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phoneNumber": {
             "type": "string",
@@ -9213,6 +11966,11 @@
           "supportingDocUrl": {
             "type": "string",
             "nullable": true
+          },
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9327,6 +12085,50 @@
           "justification": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AssessmentComponentDto": {
+        "required": [
+          "id",
+          "maxScore",
+          "name",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AssessmentInput": {
+        "required": [
+          "maxScore",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "maxScore": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -9655,6 +12457,7 @@
         "required": [
           "expiresInMinutes",
           "requiresMfa",
+          "requiresPasswordChange",
           "user"
         ],
         "type": "object",
@@ -9680,6 +12483,51 @@
           "rawRefreshToken": {
             "type": "string",
             "nullable": true
+          },
+          "requiresPasswordChange": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillingMonthDto": {
+        "required": [
+          "billed",
+          "bills",
+          "label",
+          "lateFees",
+          "month",
+          "outstanding",
+          "paid"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "label": {
+            "type": "string"
+          },
+          "bills": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "outstanding": {
+            "type": "number",
+            "format": "double"
+          },
+          "lateFees": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -9872,6 +12720,386 @@
           },
           "relationship": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassAccountsDto": {
+        "required": [
+          "classGroupId",
+          "className",
+          "pupils",
+          "pupilsCanSignIn",
+          "signInFromGrade"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "signInFromGrade": {
+            "type": "string"
+          },
+          "pupilsCanSignIn": {
+            "type": "boolean"
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PupilAccountDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassGroupDetailDto": {
+        "required": [
+          "class",
+          "pupils",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "class": {
+            "$ref": "#/components/schemas/ClassGroupSummaryDto"
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassPupilDto"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectClassDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassGroupSummaryDto": {
+        "required": [
+          "capacity",
+          "displayName",
+          "gradeName",
+          "gradeOrder",
+          "id",
+          "name",
+          "programId",
+          "pupilCount",
+          "roomNumber",
+          "sectionCode",
+          "yearId",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "yearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gradeOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gradeName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "sectionCode": {
+            "type": "string"
+          },
+          "homeroomTeacherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "homeroomTeacherName": {
+            "type": "string",
+            "nullable": true
+          },
+          "roomNumber": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pupilCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassPupilDto": {
+        "required": [
+          "joinedOn",
+          "name",
+          "studentId",
+          "studentIdNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "joinedOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassResultPupilDto": {
+        "required": [
+          "conduct",
+          "daysAbsent",
+          "descriptors",
+          "marks",
+          "name",
+          "studentId",
+          "studentIdNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double",
+              "nullable": true
+            }
+          },
+          "descriptors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescriptiveResult"
+            }
+          },
+          "average": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "daysAbsent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conduct": {
+            "$ref": "#/components/schemas/ConductGrade"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassResultSubjectDto": {
+        "required": [
+          "code",
+          "courseId",
+          "sectionId",
+          "submitted",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherName": {
+            "type": "string",
+            "nullable": true
+          },
+          "submitted": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClassResultsDto": {
+        "required": [
+          "canApprove",
+          "canEdit",
+          "classGroupId",
+          "className",
+          "isKindergarten",
+          "missing",
+          "pupils",
+          "semesterId",
+          "semesterName",
+          "showRank",
+          "status",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "semesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semesterName": {
+            "type": "string"
+          },
+          "isKindergarten": {
+            "type": "boolean"
+          },
+          "showRank": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultSheetStatus"
+          },
+          "returnNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassResultSubjectDto"
+            }
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassResultPupilDto"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompleteFirstSignInCommand": {
+        "required": [
+          "login",
+          "newPassword",
+          "oneTimePassword"
+        ],
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "oneTimePassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConductGrade": {
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "type": "string"
+      },
+      "ConductInput": {
+        "required": [
+          "conduct",
+          "studentId"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conduct": {
+            "$ref": "#/components/schemas/ConductGrade"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10396,6 +13624,42 @@
         },
         "additionalProperties": false
       },
+      "CreateClassGroupCommand": {
+        "required": [
+          "capacity",
+          "name",
+          "programId",
+          "roomNumber",
+          "yearId"
+        ],
+        "type": "object",
+        "properties": {
+          "yearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "homeroomTeacherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateCourseCommand": {
         "required": [
           "code",
@@ -10602,6 +13866,93 @@
           "displayOrder": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailyMarkDto": {
+        "required": [
+          "status",
+          "studentId"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttendanceStatus"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailyRegisterDto": {
+        "required": [
+          "canEdit",
+          "classGroupId",
+          "className",
+          "date",
+          "isWeekend",
+          "pupils"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "isWeekend": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyRegisterEntryDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailyRegisterEntryDto": {
+        "required": [
+          "name",
+          "status",
+          "studentId",
+          "studentIdNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttendanceStatus"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10844,6 +14195,32 @@
           "passRatePercentage": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DescriptiveResult": {
+        "enum": [
+          "NeedsImprovement",
+          "Good",
+          "VeryGood",
+          "Excellent"
+        ],
+        "type": "string"
+      },
+      "DescriptorInput": {
+        "required": [
+          "descriptor",
+          "gradeRecordId"
+        ],
+        "type": "object",
+        "properties": {
+          "gradeRecordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descriptor": {
+            "$ref": "#/components/schemas/DescriptiveResult"
           }
         },
         "additionalProperties": false
@@ -11774,6 +15151,29 @@
         },
         "additionalProperties": false
       },
+      "GenerateMonthlyBillsRequest": {
+        "required": [
+          "academicCalendarYearId",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "academicCalendarYearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "GradeAnomalyDto": {
         "required": [
           "anomalyType",
@@ -11818,6 +15218,130 @@
           },
           "warningMessage": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GradeFeeDto": {
+        "required": [
+          "gradeName",
+          "gradeOrder",
+          "isSet",
+          "latePenaltyPercentage",
+          "monthlyFee",
+          "programId",
+          "pupils",
+          "registrationFee"
+        ],
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gradeName": {
+            "type": "string"
+          },
+          "gradeOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isSet": {
+            "type": "boolean"
+          },
+          "monthlyFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "registrationFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "latePenaltyPercentage": {
+            "type": "number",
+            "format": "double"
+          },
+          "pupils": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GradeLevelDto": {
+        "required": [
+          "classCount",
+          "code",
+          "gradeOrder",
+          "name",
+          "programId",
+          "pupilCount",
+          "stage",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gradeOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/SchoolStage"
+          },
+          "pupilCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "classCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeSubjectDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "GradeSubjectDto": {
+        "required": [
+          "code",
+          "courseId",
+          "id",
+          "periodsPerWeek",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "periodsPerWeek": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -11887,9 +15411,51 @@
         },
         "additionalProperties": false
       },
+      "GuardianAccountDto": {
+        "required": [
+          "fullName",
+          "linkId",
+          "relationship",
+          "status",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "lastSignInUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "GuardianDto": {
         "required": [
-          "email",
           "fullName",
           "linkedAtUtc",
           "linkId",
@@ -11910,7 +15476,8 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "relationship": {
             "type": "string"
@@ -11918,6 +15485,44 @@
           "linkedAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "phoneSignIn": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "HomeroomClassDto": {
+        "required": [
+          "displayName",
+          "id",
+          "pupilCount",
+          "roomNumber",
+          "takenToday",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string"
+          },
+          "pupilCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "takenToday": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -12130,6 +15735,119 @@
         },
         "additionalProperties": false
       },
+      "InstitutionFeature": {
+        "enum": [
+          "CourseRegistration",
+          "Waitlist",
+          "CreditOverload",
+          "Prerequisites",
+          "DegreeAudit",
+          "TransferCredit",
+          "Advising",
+          "CourseEvaluations",
+          "Transcript",
+          "AcademicStanding",
+          "PerCreditBilling",
+          "Classes",
+          "ReportCards",
+          "LetterGrades",
+          "MonthlyBilling",
+          "SchoolSignIn"
+        ],
+        "type": "string"
+      },
+      "InstitutionMode": {
+        "enum": [
+          "University",
+          "K12"
+        ],
+        "type": "string"
+      },
+      "InstitutionProfileDto": {
+        "required": [
+          "disabledFeatures",
+          "mode",
+          "pupilSignInFromGrade",
+          "schoolName",
+          "showClassRank",
+          "showEthiopianCalendar"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InstitutionMode"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "disabledFeatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstitutionFeature"
+            }
+          },
+          "pupilSignInFromGrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "showClassRank": {
+            "type": "boolean"
+          },
+          "showEthiopianCalendar": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "InstitutionSettingsDto": {
+        "required": [
+          "canChangeMode",
+          "disabledFeatures",
+          "holdReportCardForUnpaidFees",
+          "mode",
+          "promotionPassMark",
+          "pupilSignInFromGrade",
+          "schoolName",
+          "showClassRank",
+          "showEthiopianCalendar"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InstitutionMode"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "pupilSignInFromGrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "promotionPassMark": {
+            "type": "number",
+            "format": "double"
+          },
+          "showClassRank": {
+            "type": "boolean"
+          },
+          "holdReportCardForUnpaidFees": {
+            "type": "boolean"
+          },
+          "showEthiopianCalendar": {
+            "type": "boolean"
+          },
+          "canChangeMode": {
+            "type": "boolean"
+          },
+          "disabledFeatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstitutionFeature"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "InvoiceLineItemDto": {
         "required": [
           "amount",
@@ -12160,6 +15878,22 @@
         },
         "additionalProperties": false
       },
+      "IssueSignInSlipsCommand": {
+        "required": [
+          "userIds"
+        ],
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "IssuedDocumentDto": {
         "required": [
           "code",
@@ -12185,6 +15919,24 @@
           "revokedReason": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LateFeesResultDto": {
+        "required": [
+          "bills",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "bills": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -12302,13 +16054,13 @@
       },
       "LoginRequest": {
         "required": [
-          "email",
           "password"
         ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "password": {
             "type": "string"
@@ -12316,6 +16068,170 @@
           "mfaCode": {
             "type": "string",
             "nullable": true
+          },
+          "login": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarkChangeInput": {
+        "required": [
+          "componentId",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "componentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarkInput": {
+        "required": [
+          "componentId",
+          "gradeRecordId"
+        ],
+        "type": "object",
+        "properties": {
+          "gradeRecordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "componentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarksheetDto": {
+        "required": [
+          "canChangeAssessments",
+          "canEdit",
+          "className",
+          "code",
+          "components",
+          "isKindergarten",
+          "isSubmitted",
+          "pupils",
+          "sectionId",
+          "semesterId",
+          "semesterName",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "sectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "semesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semesterName": {
+            "type": "string"
+          },
+          "isKindergarten": {
+            "type": "boolean"
+          },
+          "isSubmitted": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canChangeAssessments": {
+            "type": "boolean"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentComponentDto"
+            }
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarksheetPupilDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MarksheetPupilDto": {
+        "required": [
+          "descriptor",
+          "gradeRecordId",
+          "hasPendingChange",
+          "isComplete",
+          "isLocked",
+          "name",
+          "scores",
+          "studentId",
+          "studentIdNumber",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "gradeRecordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "descriptor": {
+            "$ref": "#/components/schemas/DescriptiveResult"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "hasPendingChange": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -12431,6 +16347,179 @@
           },
           "fileType": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonthBillDto": {
+        "required": [
+          "amount",
+          "discounts",
+          "dueDate",
+          "gradeName",
+          "invoiceId",
+          "invoiceNumber",
+          "isOverdue",
+          "lateFees",
+          "paid",
+          "pupilName",
+          "semesterId",
+          "status",
+          "studentId",
+          "studentIdNumber",
+          "unpaid"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "pupilName": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "unpaid": {
+            "type": "number",
+            "format": "double"
+          },
+          "discounts": {
+            "type": "number",
+            "format": "double"
+          },
+          "lateFees": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isOverdue": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonthlyBillingResultDto": {
+        "required": [
+          "alreadyBilled",
+          "created",
+          "gradesWithoutFee",
+          "label",
+          "month",
+          "notInAClass",
+          "totalBilled"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "label": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyBilled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notInAClass": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gradesWithoutFee": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalBilled": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonthlyFeesDto": {
+        "required": [
+          "currency",
+          "endDate",
+          "grades",
+          "months",
+          "startDate",
+          "yearId",
+          "yearName",
+          "years"
+        ],
+        "type": "object",
+        "properties": {
+          "yearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeFeeDto"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingMonthDto"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolYearOptionDto"
+            }
           }
         },
         "additionalProperties": false
@@ -12929,6 +17018,68 @@
         },
         "additionalProperties": false
       },
+      "PendingResultSheetDto": {
+        "required": [
+          "classGroupId",
+          "className",
+          "kind",
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ResultSheetKind"
+          },
+          "semesterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "period": {
+            "type": "string"
+          },
+          "submittedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "submittedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlacementResultDto": {
+        "required": [
+          "alreadyInClass",
+          "moved",
+          "placed"
+        ],
+        "type": "object",
+        "properties": {
+          "placed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alreadyInClass": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "PrerequisiteType": {
         "enum": [
           "HardPrerequisite",
@@ -13055,6 +17206,187 @@
         },
         "additionalProperties": false
       },
+      "PromotionDecision": {
+        "enum": [
+          "Promoted",
+          "PromotedOnCondition",
+          "Repeats",
+          "Completed"
+        ],
+        "type": "string"
+      },
+      "PromotionDecisionInput": {
+        "required": [
+          "decision",
+          "studentId"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/PromotionDecision"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PromotionListDto": {
+        "required": [
+          "canApprove",
+          "canEdit",
+          "classGroupId",
+          "className",
+          "gradeOrder",
+          "isFinalGrade",
+          "missing",
+          "passMark",
+          "pupils",
+          "semesterNames",
+          "status",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "className": {
+            "type": "string"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "gradeOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFinalGrade": {
+            "type": "boolean"
+          },
+          "nextGradeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "passMark": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultSheetStatus"
+          },
+          "returnNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "semesterNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromotionPupilDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PromotionOutcomeDto": {
+        "required": [
+          "completed",
+          "promoted",
+          "repeats"
+        ],
+        "type": "object",
+        "properties": {
+          "promoted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repeats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PromotionPupilDto": {
+        "required": [
+          "decision",
+          "name",
+          "proposed",
+          "semesterAverages",
+          "studentId",
+          "studentIdNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "semesterAverages": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double",
+              "nullable": true
+            }
+          },
+          "yearAverage": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/PromotionDecision"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/PromotionDecision"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublishGradesRequest": {
         "required": [
           "semesterId"
@@ -13064,6 +17396,151 @@
           "semesterId": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PupilAccountDto": {
+        "required": [
+          "canSignIn",
+          "fullName",
+          "guardians",
+          "status",
+          "studentId",
+          "studentIdNumber",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "canSignIn": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "lastSignInUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "guardians": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianAccountDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PupilAttendanceSummaryDto": {
+        "required": [
+          "absent",
+          "attendancePercentage",
+          "daysRecorded",
+          "excused",
+          "late",
+          "present",
+          "recentAbsences"
+        ],
+        "type": "object",
+        "properties": {
+          "daysRecorded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "present": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "late": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "absent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excused": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attendancePercentage": {
+            "type": "number",
+            "format": "double"
+          },
+          "recentAbsences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PupilClassDto": {
+        "required": [
+          "attendance",
+          "classGroupId",
+          "displayName",
+          "gradeName",
+          "roomNumber",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "classGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "roomNumber": {
+            "type": "string"
+          },
+          "homeroomTeacherName": {
+            "type": "string",
+            "nullable": true
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/PupilAttendanceSummaryDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PupilClassStatusDto": {
+        "required": [
+          "class",
+          "isPlaced"
+        ],
+        "type": "object",
+        "properties": {
+          "isPlaced": {
+            "type": "boolean"
+          },
+          "class": {
+            "$ref": "#/components/schemas/PupilClassDto"
           }
         },
         "additionalProperties": false
@@ -13162,6 +17639,202 @@
         "properties": {
           "body": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportCardDto": {
+        "required": [
+          "approvedOn",
+          "className",
+          "conduct",
+          "daysAbsent",
+          "gradeName",
+          "isKindergarten",
+          "issuedOn",
+          "schoolName",
+          "semesterName",
+          "studentId",
+          "studentIdNumber",
+          "studentName",
+          "subjects",
+          "verificationCode",
+          "yearDecision",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "schoolName": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "gradeName": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "semesterName": {
+            "type": "string"
+          },
+          "isKindergarten": {
+            "type": "boolean"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardSubjectDto"
+            }
+          },
+          "average": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "rankedOutOf": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "daysAbsent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conduct": {
+            "$ref": "#/components/schemas/ConductGrade"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeroomTeacherName": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedOn": {
+            "type": "string"
+          },
+          "issuedOn": {
+            "type": "string"
+          },
+          "verificationCode": {
+            "type": "string"
+          },
+          "yearAverage": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "yearDecision": {
+            "$ref": "#/components/schemas/PromotionDecision"
+          },
+          "nextGradeName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportCardListDto": {
+        "required": [
+          "cards",
+          "isHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "isHeld": {
+            "type": "boolean"
+          },
+          "heldMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCardSummaryDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportCardSubjectDto": {
+        "required": [
+          "code",
+          "descriptor",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mark": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "descriptor": {
+            "$ref": "#/components/schemas/DescriptiveResult"
+          },
+          "teacherName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportCardSummaryDto": {
+        "required": [
+          "approvedAtUtc",
+          "className",
+          "semesterId",
+          "semesterName",
+          "yearName"
+        ],
+        "type": "object",
+        "properties": {
+          "semesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semesterName": {
+            "type": "string"
+          },
+          "yearName": {
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "average": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "approvedAtUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -13281,6 +17954,60 @@
           }
         },
         "additionalProperties": false
+      },
+      "ResultSemesterDto": {
+        "required": [
+          "endDate",
+          "hasSubjects",
+          "id",
+          "isCurrent",
+          "name",
+          "startDate",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultSheetStatus"
+          },
+          "hasSubjects": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ResultSheetKind": {
+        "enum": [
+          "Semester",
+          "Year"
+        ],
+        "type": "string"
+      },
+      "ResultSheetStatus": {
+        "enum": [
+          "Draft",
+          "Submitted",
+          "Approved"
+        ],
+        "type": "string"
       },
       "RevenueVsWaiversDto": {
         "required": [
@@ -13446,6 +18173,136 @@
         },
         "additionalProperties": false
       },
+      "SMS.API.Controllers.ClassesController.AddSubjectRequest": {
+        "required": [
+          "code",
+          "periodsPerWeek",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "periodsPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.PlacePupilsRequest": {
+        "required": [
+          "studentIds"
+        ],
+        "type": "object",
+        "properties": {
+          "studentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.RemovePupilRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.SaveRegisterRequest": {
+        "required": [
+          "marks"
+        ],
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyMarkDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.UpdateClassRequest": {
+        "required": [
+          "capacity",
+          "roomNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "roomNumber": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "homeroomTeacherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest": {
+        "required": [
+          "endTime",
+          "scheduleDays",
+          "startTime"
+        ],
+        "type": "object",
+        "properties": {
+          "teacherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "scheduleDays": {
+            "$ref": "#/components/schemas/ScheduleDays"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ClassesController.UpdateSubjectRequest": {
+        "required": [
+          "periodsPerWeek",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "periodsPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "SMS.API.Controllers.FacultyController.AttendanceMarksRequest": {
         "required": [
           "marks"
@@ -13593,6 +18450,106 @@
         },
         "additionalProperties": false
       },
+      "SMS.API.Controllers.ResultsController.ConductRequest": {
+        "required": [
+          "pupils"
+        ],
+        "type": "object",
+        "properties": {
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConductInput"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ResultsController.MarkChangeRequest": {
+        "required": [
+          "descriptor",
+          "justification"
+        ],
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarkChangeInput"
+            },
+            "nullable": true
+          },
+          "descriptor": {
+            "$ref": "#/components/schemas/DescriptiveResult"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ResultsController.NoteRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ResultsController.PromotionRequest": {
+        "required": [
+          "pupils"
+        ],
+        "type": "object",
+        "properties": {
+          "pupils": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromotionDecisionInput"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ResultsController.SaveMarksRequest": {
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarkInput"
+            },
+            "nullable": true
+          },
+          "descriptors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescriptorInput"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SMS.API.Controllers.ResultsController.SetAssessmentsRequest": {
+        "required": [
+          "components"
+        ],
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentInput"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "SMS.API.Controllers.StudentController.GraduationApplyRequest": {
         "type": "object",
         "properties": {
@@ -13732,6 +18689,109 @@
           "Sunday"
         ],
         "type": "string"
+      },
+      "SchoolSemesterDto": {
+        "required": [
+          "endDate",
+          "id",
+          "isCurrent",
+          "name",
+          "startDate",
+          "term"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "term": {
+            "$ref": "#/components/schemas/SemesterTerm"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SchoolStage": {
+        "enum": [
+          "Kindergarten",
+          "Primary",
+          "Middle",
+          "Secondary"
+        ],
+        "type": "string"
+      },
+      "SchoolYearDto": {
+        "required": [
+          "endDate",
+          "id",
+          "isActive",
+          "name",
+          "semesters",
+          "startDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "semesters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolSemesterDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SchoolYearOptionDto": {
+        "required": [
+          "id",
+          "isActive",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "SectionAssignmentDto": {
         "required": [
@@ -14074,7 +19134,9 @@
           "Fall",
           "Spring",
           "Summer",
-          "Winter"
+          "Winter",
+          "FirstSemester",
+          "SecondSemester"
         ],
         "type": "string"
       },
@@ -14089,6 +19151,138 @@
             "$ref": "#/components/schemas/AcademicStanding"
           },
           "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetMonthlyFeeCommand": {
+        "required": [
+          "academicCalendarYearId",
+          "latePenaltyPercentage",
+          "monthlyFee",
+          "programId",
+          "registrationFee"
+        ],
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academicCalendarYearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "monthlyFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "registrationFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "latePenaltyPercentage": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetUpGradesCommand": {
+        "required": [
+          "highestGrade",
+          "lowestGrade"
+        ],
+        "type": "object",
+        "properties": {
+          "lowestGrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "highestGrade": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SetUpSchoolYearCommand": {
+        "required": [
+          "firstSemesterEnd",
+          "firstSemesterStart",
+          "makeCurrent",
+          "name",
+          "secondSemesterEnd",
+          "secondSemesterStart"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "firstSemesterStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "firstSemesterEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "secondSemesterStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "secondSemesterEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "makeCurrent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignInSlipDto": {
+        "required": [
+          "detail",
+          "expiresOn",
+          "fullName",
+          "oneTimePassword",
+          "role",
+          "schoolName",
+          "signInNames",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "signInNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "oneTimePassword": {
+            "type": "string"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "schoolName": {
             "type": "string"
           }
         },
@@ -14691,6 +19885,15 @@
             "items": {
               "$ref": "#/components/schemas/InvoiceLineItemDto"
             }
+          },
+          "billingMonth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodLabel": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -14812,7 +20015,6 @@
           "admissionDate",
           "cumulativeGpa",
           "departmentName",
-          "email",
           "fullName",
           "hasActiveAcademicHold",
           "hasActiveFinancialHold",
@@ -14839,7 +20041,8 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "programName": {
             "type": "string"
@@ -14867,6 +20070,67 @@
           "admissionDate": {
             "type": "string",
             "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubjectClassDto": {
+        "required": [
+          "code",
+          "courseId",
+          "endTime",
+          "isTimetabled",
+          "periodsPerWeek",
+          "scheduleDays",
+          "sectionIds",
+          "startTime",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "periodsPerWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "teacherUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "teacherName": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduleDays": {
+            "$ref": "#/components/schemas/ScheduleDays"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "isTimetabled": {
+            "type": "boolean"
+          },
+          "sectionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false
@@ -14929,6 +20193,27 @@
           "selectedOptionId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TeacherLookupDto": {
+        "required": [
+          "name",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "homeroomOf": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -15102,6 +20387,27 @@
         },
         "additionalProperties": false
       },
+      "UnplacedPupilDto": {
+        "required": [
+          "name",
+          "studentId",
+          "studentIdNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentIdNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpcomingDeadlineDto": {
         "required": [
           "courseCode",
@@ -15150,6 +20456,44 @@
           "examScore": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateInstitutionSettingsCommand": {
+        "required": [
+          "holdReportCardForUnpaidFees",
+          "mode",
+          "promotionPassMark",
+          "pupilSignInFromGrade",
+          "showClassRank",
+          "showEthiopianCalendar"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InstitutionMode"
+          },
+          "schoolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pupilSignInFromGrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "promotionPassMark": {
+            "type": "number",
+            "format": "double"
+          },
+          "showClassRank": {
+            "type": "boolean"
+          },
+          "holdReportCardForUnpaidFees": {
+            "type": "boolean"
+          },
+          "showEthiopianCalendar": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -15229,7 +20573,6 @@
       },
       "UserProfileDto": {
         "required": [
-          "email",
           "firstName",
           "fullName",
           "hasActiveAcademicHold",
@@ -15247,7 +20590,8 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "firstName": {
             "type": "string"

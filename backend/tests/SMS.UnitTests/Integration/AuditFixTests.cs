@@ -76,7 +76,7 @@ public class AuditFixTests
         {
             // Cash was rejected with "cannot verify a payment that is currently Verified" before the fix.
             await scope.ServiceProvider.GetRequiredService<IMediator>().Send(
-                new RecordOverTheCounterPaymentCommand(sc.UserId, sc.StudentId, 500m, "USD", PaymentMethod.Cash, "R-1", "idem-cash-1"));
+                new RecordOverTheCounterPaymentCommand(sc.UserId, sc.StudentId, 500m, "ETB", PaymentMethod.Cash, "R-1", "idem-cash-1"));
         }
 
         using var verify = h.NewScope();

@@ -45,7 +45,56 @@ public class Program : BaseEntity
     public int TotalCreditsRequired { get; private set; }
     public decimal MinimumGraduationGpa { get; private set; } = 2.00m;
 
+    /// <summary>Degree programme (university) or grade level (K-12).</summary>
+    public ProgramKind Kind { get; private set; } = ProgramKind.Degree;
+
+    /// <summary>K-12 only: KG 1 = -2, KG 2 = -1, KG 3 = 0, then Grade 1 to Grade 12. Orders grades for promotion.</summary>
+    public int? GradeOrder { get; private set; }
+
+    /// <summary>K-12 only: kindergarten, primary, middle or secondary.</summary>
+    public SchoolStage? Stage { get; private set; }
+
+    public bool IsGradeLevel => Kind == ProgramKind.GradeLevel;
+
     private Program() { }
+
+    /// <summary>
+    /// A K-12 grade stored as a program, so fees, admissions and reports that key on a student's program keep working.
+    /// The code and name come from the grade ("G07", "Grade 7"; "KG1", "KG 1").
+    /// </summary>
+    public static Program CreateGradeLevel(Guid departmentId, int gradeOrder)
+    {
+        var stage = StageForGrade(gradeOrder);
+        var program = new Program(departmentId, GradeCode(gradeOrder), GradeName(gradeOrder), DegreeType.Certificate, 0, 0m)
+        {
+            Kind = ProgramKind.GradeLevel,
+            GradeOrder = gradeOrder,
+            Stage = stage
+        };
+        return program;
+    }
+
+    /// <summary>Ethiopian structure: KG 1-3, primary 1-6, middle 7-8, secondary 9-12.</summary>
+    public static SchoolStage StageForGrade(int gradeOrder) => gradeOrder switch
+    {
+        >= -2 and <= 0 => SchoolStage.Kindergarten,
+        >= 1 and <= 6 => SchoolStage.Primary,
+        7 or 8 => SchoolStage.Middle,
+        >= 9 and <= 12 => SchoolStage.Secondary,
+        _ => throw new ArgumentOutOfRangeException(nameof(gradeOrder), "Grades run from KG 1 (-2) to Grade 12 (12).")
+    };
+
+    public static string GradeName(int gradeOrder)
+    {
+        StageForGrade(gradeOrder); // validates the range
+        return gradeOrder <= 0 ? $"KG {gradeOrder + 3}" : $"Grade {gradeOrder}";
+    }
+
+    public static string GradeCode(int gradeOrder)
+    {
+        StageForGrade(gradeOrder);
+        return gradeOrder <= 0 ? $"KG{gradeOrder + 3}" : $"G{gradeOrder:00}";
+    }
 
     public Program(
         Guid departmentId,

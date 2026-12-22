@@ -32,13 +32,17 @@ public class TotpService : ITotpService
         return $"otpauth://totp/{encodedIssuer}:{encodedEmail}?secret={secret}&issuer={encodedIssuer}&algorithm=SHA1&digits={Digits}&period={StepDurationSeconds}";
     }
 
-    public bool VerifyCode(string secret, string code, int allowedDriftSteps = 1)
-    {
-        if (string.IsNullOrWhiteSpace(secret) || string.IsNullOrWhiteSpace(code) || code.Length != Digits)
-            return false;
+    public bool VerifyCode(string secret, string code, int allowedDriftSteps = 1) =>
+        VerifyCodeStep(secret, code, allowedDriftSteps).HasValue;
 
-        if (!int.TryParse(code, out int parsedCode))
-            return false;
+    public long? VerifyCodeStep(string secret, string code, int allowedDriftSteps = 1)
+    {
+        if (string.IsNullOrWhiteSpace(secret) || string.IsNullOrWhiteSpace(code))
+            return null;
+
+        code = code.Trim();
+        if (code.Length != Digits || !int.TryParse(code, out int parsedCode))
+            return null;
 
         byte[] secretBytes;
         try
@@ -47,21 +51,21 @@ public class TotpService : ITotpService
         }
         catch
         {
-            return false;
+            return null;
         }
 
-        long currentTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        long currentStep = currentTimestamp / StepDurationSeconds;
+        long currentStep = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / StepDurationSeconds;
 
+        // Check every step in the window (no early exit) and return the latest match.
+        long? matched = null;
         for (int i = -allowedDriftSteps; i <= allowedDriftSteps; i++)
         {
             long step = currentStep + i;
-            int generatedCode = ComputeTotp(secretBytes, step);
-            if (generatedCode == parsedCode)
-                return true;
+            if (ComputeTotp(secretBytes, step) == parsedCode)
+                matched = step;
         }
 
-        return false;
+        return matched;
     }
 
     private static int ComputeTotp(byte[] secretKey, long step)

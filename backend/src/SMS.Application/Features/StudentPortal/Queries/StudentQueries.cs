@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using SMS.Application.Features.StudentPortal.DTOs;
 using SMS.Domain.Entities.Finance;
@@ -6,12 +7,14 @@ namespace SMS.Application.Features.StudentPortal.Queries;
 
 public record GetStudentDashboardQuery(Guid StudentId) : IRequest<StudentDashboardDto>;
 
+[RequiresFeature(InstitutionFeature.CourseRegistration)]
 public record GetAvailableCourseSectionsQuery(Guid StudentId, Guid SemesterId) : IRequest<List<CourseRegistrationPreviewDto>>;
 
 public record GetStudentEnrollmentsQuery(Guid StudentId, Guid? SemesterId = null) : IRequest<List<EnrolledSectionSummaryDto>>;
 
 public record GetStudentGradesQuery(Guid StudentId) : IRequest<StudentGradeReportDto>;
 
+[RequiresFeature(InstitutionFeature.Transcript)]
 public record GetOfficialTranscriptQuery(Guid StudentId) : IRequest<VerifiableTranscriptDto>;
 
 public record CourseModuleDto(
@@ -38,7 +41,10 @@ public record StudentInvoiceDto(
     string Currency,
     string Status,
     DateTime DueDateUtc,
-    List<InvoiceLineItemDto> Items);
+    List<InvoiceLineItemDto> Items,
+    // K-12 monthly bill: the month it is for, and a label for it ("September 2026"); a university invoice shows the semester.
+    DateOnly? BillingMonth = null,
+    string? PeriodLabel = null);
 
 public record InvoiceLineItemDto(
     Guid LineItemId,

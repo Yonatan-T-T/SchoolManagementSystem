@@ -29,6 +29,12 @@ public class StudentInvoice : BaseEntity, IConcurrencyAware
     public Money NetAmountDue { get; private set; } = Money.Zero();
     public Money AmountPaid { get; private set; } = Money.Zero();
 
+    /// <summary>K-12 monthly bill: the first day of the month it is for. Null for a university semester invoice.</summary>
+    public DateOnly? BillingMonth { get; private set; }
+
+    /// <summary>K-12 monthly bill: the grade the pupil was billed for (their class that month), not their current grade.</summary>
+    public Guid? BillingProgramId { get; private set; }
+
     public byte[] RowVersion { get; set; } = [];
 
     public ICollection<InvoiceLineItem> LineItems { get; private set; } = new List<InvoiceLineItem>();
@@ -58,6 +64,17 @@ public class StudentInvoice : BaseEntity, IConcurrencyAware
         NetAmountDue = Money.Zero(currency);
         AmountPaid = Money.Zero(currency);
     }
+
+    /// <summary>Marks a new invoice as the monthly bill of a grade for one month.</summary>
+    public void ForMonth(DateOnly month, Guid gradeProgramId)
+    {
+        if (LineItems.Count > 0 || Status != InvoiceStatus.Draft)
+            throw new InvalidOperationException("Only a new bill can be set to a month.");
+        BillingMonth = new DateOnly(month.Year, month.Month, 1);
+        BillingProgramId = gradeProgramId;
+    }
+
+    public decimal UnpaidAmount() => Math.Max(0m, NetAmountDue.Amount - AmountPaid.Amount);
 
     public void AddLineItem(string description, int quantity, Money unitPrice, InvoiceItemType itemType)
     {
@@ -160,6 +177,11 @@ public class StudentInvoice : BaseEntity, IConcurrencyAware
         else if (AmountPaid.IsPositive)
         {
             Status = InvoiceStatus.PartiallyPaid;
+        }
+        else if (!NetAmountDue.IsPositive && TotalDiscounts.IsPositive && Status == InvoiceStatus.Issued)
+        {
+            // Waived in full: nothing is left to pay.
+            Status = InvoiceStatus.PaidInFull;
         }
     }
 

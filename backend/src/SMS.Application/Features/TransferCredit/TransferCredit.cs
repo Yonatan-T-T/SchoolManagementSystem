@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using SMS.Application.Common;
 using FluentValidation;
 using MediatR;
@@ -14,11 +15,15 @@ public record TransferCreditDto(
     string Status, Guid? MappedCourseId, string? MappedCourseCode, int CreditsAwarded,
     string? StudentNote, string? DecisionNote, DateTime SubmittedAtUtc, DateTime? ReviewedAtUtc);
 
+[RequiresFeature(InstitutionFeature.TransferCredit)]
 public record SubmitTransferCreditCommand(
     Guid StudentId, string Institution, string ExternalCourseCode, string ExternalCourseTitle,
     int ExternalCredits, string? ExternalGrade, string? Note) : IRequest<Guid>;
+[RequiresFeature(InstitutionFeature.TransferCredit)]
 public record GetStudentTransferCreditsQuery(Guid StudentId) : IRequest<List<TransferCreditDto>>;
+[RequiresFeature(InstitutionFeature.TransferCredit)]
 public record ListTransferCreditsQuery(string? Status, PageRequest? Page = null) : IRequest<Paged<TransferCreditDto>>;
+[RequiresFeature(InstitutionFeature.TransferCredit)]
 public record ReviewTransferCreditCommand(Guid Id, Guid ReviewerUserId, bool Approve, Guid? MappedCourseId, int CreditsAwarded, string? Note) : IRequest<Unit>;
 
 public class SubmitTransferCreditValidator : AbstractValidator<SubmitTransferCreditCommand>

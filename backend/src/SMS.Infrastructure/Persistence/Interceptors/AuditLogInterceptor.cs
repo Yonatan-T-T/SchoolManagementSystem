@@ -27,6 +27,22 @@ public class AuditLogInterceptor : SaveChangesInterceptor
         typeof(FacultyLeaveRequest)
     };
 
+    /// <summary>Never written to the audit log.</summary>
+    internal static readonly HashSet<string> OmittedProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(User.PasswordHash),
+        nameof(User.MfaSecret),
+        nameof(User.MfaLastUsedStep),
+        nameof(User.RowVersion),
+        "TokenHash"
+    };
+
+    /// <summary>Written as "***": the change is recorded, the value is not.</summary>
+    internal static readonly HashSet<string> MaskedProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(User.NationalId)
+    };
+
     public AuditLogInterceptor(ICurrentUserService currentUserService)
     {
         _currentUserService = currentUserService;
@@ -75,29 +91,32 @@ public class AuditLogInterceptor : SaveChangesInterceptor
             {
                 string propertyName = property.Metadata.Name;
 
-                // Skip password hashes or sensitive keys from plaintext logging
-                if (propertyName.Contains("PasswordHash", StringComparison.OrdinalIgnoreCase) ||
-                    propertyName.Contains("RowVersion", StringComparison.OrdinalIgnoreCase))
+                // Secrets never enter the audit trail, not even as a hash.
+                if (OmittedProperties.Contains(propertyName))
                 {
                     continue;
                 }
 
+                // Personal identifiers: the audit records that they changed, never their value.
+                bool masked = MaskedProperties.Contains(propertyName);
+                object? Show(object? v) => masked && v != null ? "***" : v;
+
                 switch (entry.State)
                 {
                     case EntityState.Added:
-                        newValues[propertyName] = property.CurrentValue;
+                        newValues[propertyName] = Show(property.CurrentValue);
                         break;
 
                     case EntityState.Deleted:
-                        oldValues[propertyName] = property.OriginalValue;
+                        oldValues[propertyName] = Show(property.OriginalValue);
                         break;
 
                     case EntityState.Modified:
                         if (property.IsModified)
                         {
                             changedColumns.Add(propertyName);
-                            oldValues[propertyName] = property.OriginalValue;
-                            newValues[propertyName] = property.CurrentValue;
+                            oldValues[propertyName] = Show(property.OriginalValue);
+                            newValues[propertyName] = Show(property.CurrentValue);
                         }
                         break;
                 }

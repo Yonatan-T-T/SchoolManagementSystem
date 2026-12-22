@@ -198,7 +198,7 @@ export const ConfigureFeeStructureSchema = z.object({
   flatLabFee: z.number().nonnegative(),
   technologyFee: z.number().nonnegative(),
   lateRegistrationFeePerDay: z.number().nonnegative().default(15.0),
-  currency: z.string().length(3).default("USD"),
+  currency: z.string().length(3).default("ETB"),
 });
 export type ConfigureFeeStructureInput = z.infer<typeof ConfigureFeeStructureSchema>;
 

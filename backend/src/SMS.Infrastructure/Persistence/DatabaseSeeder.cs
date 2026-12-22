@@ -1,7 +1,9 @@
 using SMS.Domain.Entities.Coursework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SMS.Application.Common.Institution;
 using SMS.Application.Common.Interfaces;
+using Microsoft.Extensions.Options;
 using SMS.Domain.Entities.Academics;
 using SMS.Domain.Entities.Faculty;
 using SMS.Domain.Entities.Finance;
@@ -12,20 +14,26 @@ using SMS.Domain.ValueObjects;
 
 namespace SMS.Infrastructure.Persistence;
 
-public class DatabaseSeeder
+public partial class DatabaseSeeder
 {
     private readonly SMSDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ILogger<DatabaseSeeder> _logger;
+    private readonly InstitutionOptions _institution;
+    private readonly IInstitutionSettingsProvider _settingsProvider;
 
     public DatabaseSeeder(
         SMSDbContext context,
         IPasswordHasher _hasher,
-        ILogger<DatabaseSeeder> logger)
+        ILogger<DatabaseSeeder> logger,
+        IOptions<InstitutionOptions> institution,
+        IInstitutionSettingsProvider settingsProvider)
     {
         _context = context;
         _passwordHasher = _hasher;
         _logger = logger;
+        _institution = institution.Value;
+        _settingsProvider = settingsProvider;
     }
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
@@ -37,6 +45,15 @@ public class DatabaseSeeder
 
         // 1. Roles
         await SeedRolesAsync(cancellationToken);
+
+        // 1b. School type (Institution:Mode), fixed on first start. A K-12 install gets a demo school instead of a university.
+        var settings = await InstitutionSettingsInitializer.EnsureAsync(_context, _institution, cancellationToken);
+        _settingsProvider.Invalidate();
+        if (settings.Mode == InstitutionMode.K12)
+        {
+            await SeedK12DemoAsync(cancellationToken);
+            return;
+        }
 
         // 2. Department & Program
         var (department, program) = await SeedAcademicStructuresAsync(cancellationToken);

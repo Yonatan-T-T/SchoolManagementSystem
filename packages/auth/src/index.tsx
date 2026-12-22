@@ -43,6 +43,45 @@ export const subscribeAccessToken = (listener: (token: string | null) => void): 
 };
 
 // ==========================================
+// SINGLE-FLIGHT TOKEN REFRESH
+// ==========================================
+// The refresh token rotates on every use, and the API treats a token presented twice as stolen. So at most one
+// refresh may be in flight per browser: callers in this tab share one promise (keyed on window, so @sms/api-client
+// shares it too), and a Web Lock queues other tabs behind it until the new cookie is in place.
+export type RefreshPayload = { accessToken?: string; expiresInMinutes?: number; user?: unknown };
+
+export class RefreshFailedError extends Error {
+  constructor(public readonly status: number) {
+    super(`Session refresh failed (${status}).`);
+  }
+}
+
+export const refreshAccessTokenOnce = (url: string): Promise<RefreshPayload> => {
+  const w = window as unknown as { __SMS_REFRESH__?: Promise<RefreshPayload> };
+  if (w.__SMS_REFRESH__) return w.__SMS_REFRESH__;
+
+  const run = async (): Promise<RefreshPayload> => {
+    const res = await fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new RefreshFailedError(res.status);
+    return (await res.json()) as RefreshPayload;
+  };
+
+  // `await` flattens the lock's result (the DOM typings declare it as a nested promise).
+  const exclusive = async (): Promise<RefreshPayload> =>
+    typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request("sms-refresh-token", run) : run();
+  const promise = exclusive().finally(() => {
+    w.__SMS_REFRESH__ = undefined;
+  });
+  w.__SMS_REFRESH__ = promise;
+  return promise;
+};
+
+// ==========================================
 // 2. ROLES, SESSIONS & GRANULAR PERMISSIONS
 // ==========================================
 export type RoleName =
@@ -61,7 +100,8 @@ export type RoleName =
 
 export interface UserSession {
   userId: string;
-  email: string;
+  /** Absent for pupils and guardians who sign in with a student ID or phone number. */
+  email?: string;
   firstName: string;
   lastName: string;
   fullName: string;
@@ -234,32 +274,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 
   const refreshSession = useCallback(async (): Promise<boolean> => {
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-      const response = await fetch(refreshEndpoint, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        clearAccessToken();
-        setUser(null);
-        return false;
-      }
-
-      const data = await response.json();
+      const data = (await refreshAccessTokenOnce(refreshEndpoint)) as {
+        accessToken?: string;
+        user?: {
+          id: string; email?: string | null; firstName: string; lastName: string; fullName?: string; roles: string[];
+          studentId?: string; mfaEnrollmentRequired?: boolean; studentIdNumber?: string;
+          hasActiveFinancialHold?: boolean; hasActiveAcademicHold?: boolean;
+        };
+      };
       if (data && data.accessToken && data.user) {
         setAccessToken(data.accessToken);
         setUser({
           userId: data.user.id,
-          email: data.user.email,
+          email: data.user.email ?? undefined,
           firstName: data.user.firstName,
           lastName: data.user.lastName,
           fullName: data.user.fullName || `${data.user.firstName} ${data.user.lastName}`,
@@ -273,9 +300,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         return true;
       }
       return false;
-    } catch {
-      clearAccessToken();
-      setUser(null);
+    } catch (err) {
+      // Only a rejected session signs the user out; a network blip or timeout leaves them signed in.
+      if (err instanceof RefreshFailedError && (err.status === 401 || err.status === 403)) {
+        clearAccessToken();
+        setUser(null);
+      }
       return false;
     }
   }, [refreshEndpoint]);

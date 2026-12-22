@@ -18,21 +18,21 @@ public class FinancialHoldAndLedgerTests
         Assert.Equal(0.00m, account.TotalCredits.Amount);
 
         // Tuition invoice: $1,400.00 debit
-        var invoiceDebit = new Money(1400.00m, "USD");
+        var invoiceDebit = new Money(1400.00m, "ETB");
         account.ApplyDebit(invoiceDebit);
 
         Assert.Equal(1400.00m, account.CurrentBalance.Amount);
         Assert.Equal(1400.00m, account.TotalDebits.Amount);
 
         // Student partial payment: $600.00 credit
-        var paymentCredit = new Money(600.00m, "USD");
+        var paymentCredit = new Money(600.00m, "ETB");
         account.ApplyCredit(paymentCredit);
 
         Assert.Equal(800.00m, account.CurrentBalance.Amount);
         Assert.Equal(600.00m, account.TotalCredits.Amount);
 
         // Student settles remaining balance: $800.00 credit
-        account.ApplyCredit(new Money(800.00m, "USD"));
+        account.ApplyCredit(new Money(800.00m, "ETB"));
 
         Assert.Equal(0.00m, account.CurrentBalance.Amount);
         Assert.Equal(1400.00m, account.TotalCredits.Amount);
@@ -45,8 +45,8 @@ public class FinancialHoldAndLedgerTests
         var hold = new FinancialHold(
             studentId,
             "Unpaid tuition past due date",
-            new Money(1500.00m, "USD"),
-            new Money(100.00m, "USD"),
+            new Money(1500.00m, "ETB"),
+            new Money(100.00m, "ETB"),
             placedBySystem: true);
 
         Assert.True(hold.IsActive);

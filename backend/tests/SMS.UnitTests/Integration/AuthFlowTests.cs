@@ -124,6 +124,14 @@ public class AuthFlowTests
             Assert.NotEqual(firstRefresh, secondRefresh);
         }
 
+        // Move the rotation outside the concurrent-refresh grace window: a late reuse is theft.
+        using (var scope = h.NewScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<SMSDbContext>().RefreshTokens
+                .Where(t => t.RevokedAtUtc != null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAtUtc, DateTime.UtcNow.AddMinutes(-5)));
+        }
+
         using (var scope = h.NewScope())
         {
             await Assert.ThrowsAnyAsync<Exception>(() =>
@@ -136,5 +144,37 @@ public class AuthFlowTests
             await Assert.ThrowsAnyAsync<Exception>(() =>
                 scope.ServiceProvider.GetRequiredService<IMediator>().Send(new RefreshTokenCommand(secondRefresh)));
         }
+    }
+
+    [Fact]
+    public async Task Refresh_SameTokenTwiceWithinSeconds_IsAConcurrentRefreshNotTheft()
+    {
+        // Two tabs (or React StrictMode) refreshing at once must not log the user out everywhere.
+        using var h = new TestHarness();
+        var sc = await h.SeedScenarioAsync();
+
+        string original;
+        using (var scope = h.NewScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SMSDbContext>();
+            var role = new Role(UserRoleType.Student, "Student");
+            db.Roles.Add(role);
+            db.Set<UserRole>().Add(new UserRole(sc.UserId, role.Id));
+            await db.SaveChangesAsync();
+            original = (await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new LoginCommand("student@test.edu", "Student@1234!"))).RawRefreshToken!;
+        }
+
+        string first, second;
+        using (var scope = h.NewScope())
+            first = (await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new RefreshTokenCommand(original))).RawRefreshToken!;
+        using (var scope = h.NewScope())
+            second = (await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new RefreshTokenCommand(original))).RawRefreshToken!;
+
+        Assert.NotEqual(first, second);
+        // Both resulting sessions are still alive.
+        using (var scope = h.NewScope())
+            await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new RefreshTokenCommand(first));
+        using (var scope = h.NewScope())
+            await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new RefreshTokenCommand(second));
     }
 }

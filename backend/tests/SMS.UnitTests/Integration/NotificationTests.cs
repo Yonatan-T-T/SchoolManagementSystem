@@ -19,7 +19,7 @@ public class NotificationTests
         Guid paymentId;
         using (var s = h.NewScope())
             paymentId = await s.ServiceProvider.GetRequiredService<IMediator>()
-                .Send(new UploadDepositSlipCommand(sc.StudentId, sc.SemesterId, 100m, "USD", "BR1", "/storage/uploads/x.pdf"));
+                .Send(new UploadDepositSlipCommand(sc.StudentId, sc.SemesterId, 100m, "ETB", "BR1", "/storage/uploads/x.pdf"));
 
         using (var s = h.NewScope())
             await s.ServiceProvider.GetRequiredService<IMediator>()

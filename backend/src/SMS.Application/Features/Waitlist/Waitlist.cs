@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SMS.Application.Common.Exceptions;
@@ -12,9 +13,13 @@ public record WaitlistEntryDto(
     Guid Id, Guid CourseSectionId, string CourseCode, string CourseTitle, string SectionNumber,
     string Status, int Position, DateTime JoinedAtUtc, DateTime? OfferExpiresAtUtc);
 
+[RequiresFeature(InstitutionFeature.Waitlist)]
 public record GetStudentWaitlistQuery(Guid StudentId) : IRequest<List<WaitlistEntryDto>>;
+[RequiresFeature(InstitutionFeature.Waitlist)]
 public record JoinWaitlistCommand(Guid StudentId, Guid CourseSectionId) : IRequest<Guid>;
+[RequiresFeature(InstitutionFeature.Waitlist)]
 public record LeaveWaitlistCommand(Guid StudentId, Guid EntryId) : IRequest<Unit>;
+[RequiresFeature(InstitutionFeature.Waitlist)]
 public record ProcessWaitlistsCommand : IRequest<int>;
 
 /// <summary>Seat accounting and offer logic shared by registration, drops and the expiry worker.</summary>

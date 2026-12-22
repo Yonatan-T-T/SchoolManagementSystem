@@ -790,6 +790,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Auth/first-sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CompleteFirstSignInCommand"];
+                    "text/json": components["schemas"]["CompleteFirstSignInCommand"];
+                    "application/*+json": components["schemas"]["CompleteFirstSignInCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Auth/login": {
         parameters: {
             query?: never;
@@ -1333,6 +1372,737 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SchoolYearDto"][];
+                        "application/json": components["schemas"]["SchoolYearDto"][];
+                        "text/json": components["schemas"]["SchoolYearDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetUpSchoolYearCommand"];
+                    "text/json": components["schemas"]["SetUpSchoolYearCommand"];
+                    "application/*+json": components["schemas"]["SetUpSchoolYearCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/semesters/{semesterId}/make-current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeLevelDto"][];
+                        "application/json": components["schemas"]["GradeLevelDto"][];
+                        "text/json": components["schemas"]["GradeLevelDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetUpGradesCommand"];
+                    "text/json": components["schemas"]["SetUpGradesCommand"];
+                    "application/*+json": components["schemas"]["SetUpGradesCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/grades/{programId}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.AddSubjectRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.AddSubjectRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.AddSubjectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeSubjectDto"];
+                        "application/json": components["schemas"]["GradeSubjectDto"];
+                        "text/json": components["schemas"]["GradeSubjectDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/subjects/{gradeSubjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    gradeSubjectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    gradeSubjectId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    yearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClassGroupSummaryDto"][];
+                        "application/json": components["schemas"]["ClassGroupSummaryDto"][];
+                        "text/json": components["schemas"]["ClassGroupSummaryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateClassGroupCommand"];
+                    "text/json": components["schemas"]["CreateClassGroupCommand"];
+                    "application/*+json": components["schemas"]["CreateClassGroupCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClassGroupDetailDto"];
+                        "application/json": components["schemas"]["ClassGroupDetailDto"];
+                        "text/json": components["schemas"]["ClassGroupDetailDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateClassRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateClassRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateClassRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}/subjects/{courseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}/unplaced-pupils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnplacedPupilDto"][];
+                        "application/json": components["schemas"]["UnplacedPupilDto"][];
+                        "text/json": components["schemas"]["UnplacedPupilDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}/pupils": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.PlacePupilsRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.PlacePupilsRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.PlacePupilsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlacementResultDto"];
+                        "application/json": components["schemas"]["PlacementResultDto"];
+                        "text/json": components["schemas"]["PlacementResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}/pupils/{studentId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.RemovePupilRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.RemovePupilRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.RemovePupilRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TeacherLookupDto"][];
+                        "application/json": components["schemas"]["TeacherLookupDto"][];
+                        "text/json": components["schemas"]["TeacherLookupDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/homeroom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HomeroomClassDto"][];
+                        "application/json": components["schemas"]["HomeroomClassDto"][];
+                        "text/json": components["schemas"]["HomeroomClassDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/classes/{classGroupId}/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DailyRegisterDto"];
+                        "application/json": components["schemas"]["DailyRegisterDto"];
+                        "text/json": components["schemas"]["DailyRegisterDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ClassesController.SaveRegisterRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ClassesController.SaveRegisterRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ClassesController.SaveRegisterRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3071,6 +3841,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Finance/monthly-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    academicCalendarYearId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MonthlyFeesDto"];
+                        "application/json": components["schemas"]["MonthlyFeesDto"];
+                        "text/json": components["schemas"]["MonthlyFeesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetMonthlyFeeCommand"];
+                    "text/json": components["schemas"]["SetMonthlyFeeCommand"];
+                    "application/*+json": components["schemas"]["SetMonthlyFeeCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Finance/monthly-bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    academicCalendarYearId?: string;
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MonthBillDto"][];
+                        "application/json": components["schemas"]["MonthBillDto"][];
+                        "text/json": components["schemas"]["MonthBillDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Finance/monthly-bills/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GenerateMonthlyBillsRequest"];
+                    "text/json": components["schemas"]["GenerateMonthlyBillsRequest"];
+                    "application/*+json": components["schemas"]["GenerateMonthlyBillsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MonthlyBillingResultDto"];
+                        "application/json": components["schemas"]["MonthlyBillingResultDto"];
+                        "text/json": components["schemas"]["MonthlyBillingResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Finance/monthly-bills/late-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LateFeesResultDto"];
+                        "application/json": components["schemas"]["LateFeesResultDto"];
+                        "text/json": components["schemas"]["LateFeesResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/guardian/children": {
         parameters: {
             query?: never;
@@ -3248,6 +4204,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guardian/children/{studentId}/class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PupilClassStatusDto"];
+                        "application/json": components["schemas"]["PupilClassStatusDto"];
+                        "text/json": components["schemas"]["PupilClassStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guardian/children/{studentId}/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardListDto"];
+                        "application/json": components["schemas"]["ReportCardListDto"];
+                        "text/json": components["schemas"]["ReportCardListDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/guardian/children/{studentId}/report-cards/{semesterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardDto"];
+                        "application/json": components["schemas"]["ReportCardDto"];
+                        "text/json": components["schemas"]["ReportCardDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/guardian/children/{studentId}/degree-audit": {
         parameters: {
             query?: never;
@@ -3276,6 +4350,107 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Institution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstitutionProfileDto"];
+                        "application/json": components["schemas"]["InstitutionProfileDto"];
+                        "text/json": components["schemas"]["InstitutionProfileDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Institution/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstitutionSettingsDto"];
+                        "application/json": components["schemas"]["InstitutionSettingsDto"];
+                        "text/json": components["schemas"]["InstitutionSettingsDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateInstitutionSettingsCommand"];
+                    "text/json": components["schemas"]["UpdateInstitutionSettingsCommand"];
+                    "application/*+json": components["schemas"]["UpdateInstitutionSettingsCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstitutionSettingsDto"];
+                        "application/json": components["schemas"]["InstitutionSettingsDto"];
+                        "text/json": components["schemas"]["InstitutionSettingsDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -5443,6 +6618,924 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/results/sections/{sectionId}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarksheetDto"];
+                        "application/json": components["schemas"]["MarksheetDto"];
+                        "text/json": components["schemas"]["MarksheetDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.SaveMarksRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.SaveMarksRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.SaveMarksRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/sections/{sectionId}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.SetAssessmentsRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.SetAssessmentsRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.SetAssessmentsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssessmentComponentDto"][];
+                        "application/json": components["schemas"]["AssessmentComponentDto"][];
+                        "text/json": components["schemas"]["AssessmentComponentDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/sections/{sectionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/marks/{gradeRecordId}/request-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    gradeRecordId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.MarkChangeRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.MarkChangeRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.MarkChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultSemesterDto"][];
+                        "application/json": components["schemas"]["ResultSemesterDto"][];
+                        "text/json": components["schemas"]["ResultSemesterDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClassResultsDto"];
+                        "application/json": components["schemas"]["ClassResultsDto"];
+                        "text/json": components["schemas"]["ClassResultsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/conduct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.ConductRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.ConductRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.ConductRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": boolean;
+                        "application/json": boolean;
+                        "text/json": boolean;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": boolean;
+                        "application/json": boolean;
+                        "text/json": boolean;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/semesters/{semesterId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PendingResultSheetDto"][];
+                        "application/json": components["schemas"]["PendingResultSheetDto"][];
+                        "text/json": components["schemas"]["PendingResultSheetDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PromotionListDto"];
+                        "application/json": components["schemas"]["PromotionListDto"];
+                        "text/json": components["schemas"]["PromotionListDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.PromotionRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.PromotionRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.PromotionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": number;
+                        "application/json": number;
+                        "text/json": number;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/promotion/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": boolean;
+                        "application/json": boolean;
+                        "text/json": boolean;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/promotion/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                    "text/json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                    "application/*+json": components["schemas"]["SMS.API.Controllers.ResultsController.NoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": boolean;
+                        "application/json": boolean;
+                        "text/json": boolean;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/classes/{classGroupId}/promotion/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PromotionOutcomeDto"];
+                        "application/json": components["schemas"]["PromotionOutcomeDto"];
+                        "text/json": components["schemas"]["PromotionOutcomeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/students/{studentId}/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardListDto"];
+                        "application/json": components["schemas"]["ReportCardListDto"];
+                        "text/json": components["schemas"]["ReportCardListDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/students/{studentId}/report-cards/{semesterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardDto"];
+                        "application/json": components["schemas"]["ReportCardDto"];
+                        "text/json": components["schemas"]["ReportCardDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/school-accounts/classes/{classGroupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    classGroupId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClassAccountsDto"];
+                        "application/json": components["schemas"]["ClassAccountsDto"];
+                        "text/json": components["schemas"]["ClassAccountsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/school-accounts/pupils/{studentId}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AddGuardianRequest"];
+                    "text/json": components["schemas"]["AddGuardianRequest"];
+                    "application/*+json": components["schemas"]["AddGuardianRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AddGuardianResultDto"];
+                        "application/json": components["schemas"]["AddGuardianResultDto"];
+                        "text/json": components["schemas"]["AddGuardianResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/school-accounts/pupils/{studentId}/guardians/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    linkId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/school-accounts/slips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["IssueSignInSlipsCommand"];
+                    "text/json": components["schemas"]["IssueSignInSlipsCommand"];
+                    "application/*+json": components["schemas"]["IssueSignInSlipsCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SignInSlipDto"][];
+                        "application/json": components["schemas"]["SignInSlipDto"][];
+                        "text/json": components["schemas"]["SignInSlipDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Secretary/students/{studentId}/verification-letter": {
         parameters: {
             query?: never;
@@ -5654,6 +7747,124 @@ export interface paths {
                         "text/plain": components["schemas"]["StudentAttendanceSummaryDto"][];
                         "application/json": components["schemas"]["StudentAttendanceSummaryDto"][];
                         "text/json": components["schemas"]["StudentAttendanceSummaryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Student/{studentId}/class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PupilClassStatusDto"];
+                        "application/json": components["schemas"]["PupilClassStatusDto"];
+                        "text/json": components["schemas"]["PupilClassStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Student/{studentId}/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardListDto"];
+                        "application/json": components["schemas"]["ReportCardListDto"];
+                        "text/json": components["schemas"]["ReportCardListDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Student/{studentId}/report-cards/{semesterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    studentId: string;
+                    semesterId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReportCardDto"];
+                        "application/json": components["schemas"]["ReportCardDto"];
+                        "text/json": components["schemas"]["ReportCardDto"];
                     };
                 };
             };
@@ -7242,6 +9453,21 @@ export interface components {
             currency: string;
             overdueStudents: components["schemas"]["StudentOutstandingBalanceDto"][];
         };
+        AddGuardianRequest: {
+            firstName: string;
+            lastName: string;
+            relationship: string;
+            phone?: string | null;
+            email?: string | null;
+        };
+        AddGuardianResultDto: {
+            /** Format: uuid */
+            linkId: string;
+            /** Format: uuid */
+            guardianUserId: string;
+            newAccount: boolean;
+            slip: components["schemas"]["SignInSlipDto"];
+        };
         AddNoteRequest: {
             text: string;
             visibleToStudent: boolean;
@@ -7249,7 +9475,7 @@ export interface components {
         AdminUserDto: {
             /** Format: uuid */
             id: string;
-            email: string;
+            email?: string | null;
             fullName: string;
             roles: string[];
             isActive: boolean;
@@ -7257,6 +9483,7 @@ export interface components {
             isLockedOut: boolean;
             /** Format: date-time */
             lastLoginAtUtc?: string | null;
+            username?: string | null;
         };
         AdmissionApplicationDto: {
             /** Format: uuid */
@@ -7286,7 +9513,7 @@ export interface components {
         AdmitStudentRequest: {
             firstName: string;
             lastName: string;
-            email: string;
+            email?: string | null;
             phoneNumber?: string | null;
             nationalId?: string | null;
             /** Format: uuid */
@@ -7367,6 +9594,8 @@ export interface components {
             currency: string;
             reason: string;
             supportingDocUrl?: string | null;
+            /** Format: uuid */
+            invoiceId?: string | null;
         };
         ApplyForLeaveRequest: {
             leaveType: components["schemas"]["LeaveType"];
@@ -7402,6 +9631,20 @@ export interface components {
             /** Format: int32 */
             maxCredits: number;
             justification?: string | null;
+        };
+        AssessmentComponentDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: double */
+            maxScore: number;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        AssessmentInput: {
+            name: string;
+            /** Format: double */
+            maxScore: number;
         };
         AssignInstructorRequest: {
             /** Format: uuid */
@@ -7507,6 +9750,22 @@ export interface components {
             requiresMfa: boolean;
             mfaSessionToken?: string | null;
             rawRefreshToken?: string | null;
+            requiresPasswordChange: boolean;
+        };
+        BillingMonthDto: {
+            /** Format: date */
+            month: string;
+            label: string;
+            /** Format: int32 */
+            bills: number;
+            /** Format: double */
+            billed: number;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            outstanding: number;
+            /** Format: double */
+            lateFees: number;
         };
         CashierDailySummaryDto: {
             /** Format: date-time */
@@ -7561,6 +9820,110 @@ export interface components {
             cumulativeGpa: number;
             hasHold: boolean;
             relationship: string;
+        };
+        ClassAccountsDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            className: string;
+            signInFromGrade: string;
+            pupilsCanSignIn: boolean;
+            pupils: components["schemas"]["PupilAccountDto"][];
+        };
+        ClassGroupDetailDto: {
+            class: components["schemas"]["ClassGroupSummaryDto"];
+            pupils: components["schemas"]["ClassPupilDto"][];
+            subjects: components["schemas"]["SubjectClassDto"][];
+        };
+        ClassGroupSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            yearId: string;
+            yearName: string;
+            /** Format: uuid */
+            programId: string;
+            /** Format: int32 */
+            gradeOrder: number;
+            gradeName: string;
+            name: string;
+            displayName: string;
+            sectionCode: string;
+            /** Format: uuid */
+            homeroomTeacherUserId?: string | null;
+            homeroomTeacherName?: string | null;
+            roomNumber: string;
+            /** Format: int32 */
+            capacity: number;
+            /** Format: int32 */
+            pupilCount: number;
+        };
+        ClassPupilDto: {
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+            /** Format: date */
+            joinedOn: string;
+        };
+        ClassResultPupilDto: {
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+            marks: (number | null)[];
+            descriptors: components["schemas"]["DescriptiveResult"][];
+            /** Format: double */
+            average?: number | null;
+            /** Format: int32 */
+            rank?: number | null;
+            /** Format: int32 */
+            daysAbsent: number;
+            conduct: components["schemas"]["ConductGrade"];
+            comment?: string | null;
+        };
+        ClassResultSubjectDto: {
+            /** Format: uuid */
+            courseId: string;
+            code: string;
+            title: string;
+            /** Format: uuid */
+            sectionId: string;
+            teacherName?: string | null;
+            submitted: boolean;
+        };
+        ClassResultsDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            className: string;
+            /** Format: uuid */
+            semesterId: string;
+            semesterName: string;
+            isKindergarten: boolean;
+            showRank: boolean;
+            status: components["schemas"]["ResultSheetStatus"];
+            returnNote?: string | null;
+            /** Format: date-time */
+            submittedAtUtc?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+            canEdit: boolean;
+            canApprove: boolean;
+            subjects: components["schemas"]["ClassResultSubjectDto"][];
+            pupils: components["schemas"]["ClassResultPupilDto"][];
+            missing: string[];
+        };
+        CompleteFirstSignInCommand: {
+            login: string;
+            oneTimePassword: string;
+            newPassword: string;
+        };
+        /** @enum {string} */
+        ConductGrade: "A" | "B" | "C" | "D";
+        ConductInput: {
+            /** Format: uuid */
+            studentId: string;
+            conduct: components["schemas"]["ConductGrade"];
+            comment?: string | null;
         };
         ConfigureAcademicCalendarCommand: {
             academicYearName: string;
@@ -7722,6 +10085,18 @@ export interface components {
             weightPercentage?: number | null;
             allowLateSubmission?: boolean | null;
         };
+        CreateClassGroupCommand: {
+            /** Format: uuid */
+            yearId: string;
+            /** Format: uuid */
+            programId: string;
+            name: string;
+            roomNumber: string;
+            /** Format: int32 */
+            capacity: number;
+            /** Format: uuid */
+            homeroomTeacherUserId?: string | null;
+        };
         CreateCourseCommand: {
             /** Format: uuid */
             departmentId: string;
@@ -7787,6 +10162,30 @@ export interface components {
             isCorrect: boolean;
             /** Format: int32 */
             displayOrder: number;
+        };
+        DailyMarkDto: {
+            /** Format: uuid */
+            studentId: string;
+            status: components["schemas"]["AttendanceStatus"];
+            note?: string | null;
+        };
+        DailyRegisterDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            className: string;
+            /** Format: date */
+            date: string;
+            isWeekend: boolean;
+            canEdit: boolean;
+            pupils: components["schemas"]["DailyRegisterEntryDto"][];
+        };
+        DailyRegisterEntryDto: {
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+            status: components["schemas"]["AttendanceStatus"];
+            note?: string | null;
         };
         DecideAppealRequest: {
             uphold: boolean;
@@ -7859,6 +10258,13 @@ export interface components {
             averageGpa: number;
             /** Format: double */
             passRatePercentage: number;
+        };
+        /** @enum {string} */
+        DescriptiveResult: "NeedsImprovement" | "Good" | "VeryGood" | "Excellent";
+        DescriptorInput: {
+            /** Format: uuid */
+            gradeRecordId: string;
+            descriptor: components["schemas"]["DescriptiveResult"];
         };
         DigitalPaymentReceiptDetailDto: {
             /** Format: uuid */
@@ -8138,6 +10544,14 @@ export interface components {
             /** Format: uuid */
             semesterId: string;
         };
+        GenerateMonthlyBillsRequest: {
+            /** Format: uuid */
+            academicCalendarYearId: string;
+            /** Format: date */
+            month: string;
+            /** Format: date */
+            dueDate?: string | null;
+        };
         GradeAnomalyDto: {
             /** Format: uuid */
             courseSectionId: string;
@@ -8152,6 +10566,46 @@ export interface components {
             highGradePercentage: number;
             anomalyType: string;
             warningMessage: string;
+        };
+        GradeFeeDto: {
+            /** Format: uuid */
+            programId: string;
+            gradeName: string;
+            /** Format: int32 */
+            gradeOrder: number;
+            isSet: boolean;
+            /** Format: double */
+            monthlyFee: number;
+            /** Format: double */
+            registrationFee: number;
+            /** Format: double */
+            latePenaltyPercentage: number;
+            /** Format: int32 */
+            pupils: number;
+        };
+        GradeLevelDto: {
+            /** Format: uuid */
+            programId: string;
+            /** Format: int32 */
+            gradeOrder: number;
+            code: string;
+            name: string;
+            stage: components["schemas"]["SchoolStage"];
+            /** Format: int32 */
+            pupilCount: number;
+            /** Format: int32 */
+            classCount: number;
+            subjects: components["schemas"]["GradeSubjectDto"][];
+        };
+        GradeSubjectDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            courseId: string;
+            code: string;
+            title: string;
+            /** Format: int32 */
+            periodsPerWeek: number;
         };
         GradeSubmissionRequest: {
             /** Format: double */
@@ -8173,16 +10627,40 @@ export interface components {
             /** Format: date-time */
             reviewedAtUtc?: string | null;
         };
+        GuardianAccountDto: {
+            /** Format: uuid */
+            linkId: string;
+            /** Format: uuid */
+            userId: string;
+            fullName: string;
+            relationship: string;
+            phone?: string | null;
+            email?: string | null;
+            status: string;
+            /** Format: date-time */
+            lastSignInUtc?: string | null;
+        };
         GuardianDto: {
             /** Format: uuid */
             linkId: string;
             /** Format: uuid */
             userId: string;
             fullName: string;
-            email: string;
+            email?: string | null;
             relationship: string;
             /** Format: date-time */
             linkedAtUtc: string;
+            phoneSignIn?: string | null;
+        };
+        HomeroomClassDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            yearName: string;
+            roomNumber: string;
+            /** Format: int32 */
+            pupilCount: number;
+            takenToday: boolean;
         };
         /** @enum {string} */
         IncidentCategory: "AcademicIntegrity" | "Conduct" | "Safety" | "Harassment" | "Property" | "Other";
@@ -8246,6 +10724,32 @@ export interface components {
             /** Format: int32 */
             dueDaysFromSemesterStart: number;
         };
+        /** @enum {string} */
+        InstitutionFeature: "CourseRegistration" | "Waitlist" | "CreditOverload" | "Prerequisites" | "DegreeAudit" | "TransferCredit" | "Advising" | "CourseEvaluations" | "Transcript" | "AcademicStanding" | "PerCreditBilling" | "Classes" | "ReportCards" | "LetterGrades" | "MonthlyBilling" | "SchoolSignIn";
+        /** @enum {string} */
+        InstitutionMode: "University" | "K12";
+        InstitutionProfileDto: {
+            mode: components["schemas"]["InstitutionMode"];
+            schoolName: string;
+            disabledFeatures: components["schemas"]["InstitutionFeature"][];
+            /** Format: int32 */
+            pupilSignInFromGrade: number;
+            showClassRank: boolean;
+            showEthiopianCalendar: boolean;
+        };
+        InstitutionSettingsDto: {
+            mode: components["schemas"]["InstitutionMode"];
+            schoolName: string;
+            /** Format: int32 */
+            pupilSignInFromGrade: number;
+            /** Format: double */
+            promotionPassMark: number;
+            showClassRank: boolean;
+            holdReportCardForUnpaidFees: boolean;
+            showEthiopianCalendar: boolean;
+            canChangeMode: boolean;
+            disabledFeatures: components["schemas"]["InstitutionFeature"][];
+        };
         InvoiceLineItemDto: {
             /** Format: uuid */
             lineItemId: string;
@@ -8255,6 +10759,9 @@ export interface components {
             currency: string;
             feeCategory: string;
         };
+        IssueSignInSlipsCommand: {
+            userIds: string[];
+        };
         IssuedDocumentDto: {
             code: string;
             type: string;
@@ -8262,6 +10769,12 @@ export interface components {
             issuedAtUtc: string;
             revoked: boolean;
             revokedReason?: string | null;
+        };
+        LateFeesResultDto: {
+            /** Format: int32 */
+            bills: number;
+            /** Format: double */
+            total: number;
         };
         /** @enum {string} */
         LeaveType: "Sick" | "Annual" | "AcademicConference" | "Maternity" | "Unpaid";
@@ -8298,9 +10811,57 @@ export interface components {
             entries: components["schemas"]["LedgerEntryItemDto"][];
         };
         LoginRequest: {
-            email: string;
+            email?: string | null;
             password: string;
             mfaCode?: string | null;
+            login?: string | null;
+        };
+        MarkChangeInput: {
+            /** Format: uuid */
+            componentId: string;
+            /** Format: double */
+            score: number;
+        };
+        MarkInput: {
+            /** Format: uuid */
+            gradeRecordId: string;
+            /** Format: uuid */
+            componentId: string;
+            /** Format: double */
+            score?: number | null;
+        };
+        MarksheetDto: {
+            /** Format: uuid */
+            sectionId: string;
+            code: string;
+            title: string;
+            className: string;
+            /** Format: uuid */
+            semesterId: string;
+            semesterName: string;
+            isKindergarten: boolean;
+            isSubmitted: boolean;
+            canEdit: boolean;
+            canChangeAssessments: boolean;
+            components: components["schemas"]["AssessmentComponentDto"][];
+            pupils: components["schemas"]["MarksheetPupilDto"][];
+        };
+        MarksheetPupilDto: {
+            /** Format: uuid */
+            gradeRecordId: string;
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+            scores: {
+                [key: string]: number;
+            };
+            /** Format: double */
+            total: number;
+            descriptor: components["schemas"]["DescriptiveResult"];
+            isComplete: boolean;
+            isLocked: boolean;
+            hasPendingChange: boolean;
         };
         MaterialAttachmentDto: {
             /** Format: uuid */
@@ -8335,6 +10896,59 @@ export interface components {
             /** Format: int64 */
             fileSizeBytes: number;
             fileType: string;
+        };
+        MonthBillDto: {
+            /** Format: uuid */
+            invoiceId: string;
+            invoiceNumber: string;
+            /** Format: uuid */
+            studentId: string;
+            /** Format: uuid */
+            semesterId: string;
+            studentIdNumber: string;
+            pupilName: string;
+            gradeName: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            unpaid: number;
+            /** Format: double */
+            discounts: number;
+            /** Format: double */
+            lateFees: number;
+            status: string;
+            /** Format: date */
+            dueDate: string;
+            isOverdue: boolean;
+        };
+        MonthlyBillingResultDto: {
+            /** Format: date */
+            month: string;
+            label: string;
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            alreadyBilled: number;
+            /** Format: int32 */
+            notInAClass: number;
+            gradesWithoutFee: string[];
+            /** Format: double */
+            totalBilled: number;
+        };
+        MonthlyFeesDto: {
+            /** Format: uuid */
+            yearId: string;
+            yearName: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            currency: string;
+            grades: components["schemas"]["GradeFeeDto"][];
+            months: components["schemas"]["BillingMonthDto"][];
+            years: components["schemas"]["SchoolYearOptionDto"][];
         };
         MyIncidentDto: {
             /** Format: uuid */
@@ -8481,6 +11095,26 @@ export interface components {
             /** Format: date-time */
             requestedAtUtc: string;
         };
+        PendingResultSheetDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            className: string;
+            kind: components["schemas"]["ResultSheetKind"];
+            /** Format: uuid */
+            semesterId?: string | null;
+            period: string;
+            /** Format: date-time */
+            submittedAtUtc?: string | null;
+            submittedBy?: string | null;
+        };
+        PlacementResultDto: {
+            /** Format: int32 */
+            placed: number;
+            /** Format: int32 */
+            moved: number;
+            /** Format: int32 */
+            alreadyInClass: number;
+        };
         /** @enum {string} */
         PrerequisiteType: "HardPrerequisite" | "Corequisite" | "Recommended";
         ProblemDetails: {
@@ -8520,9 +11154,100 @@ export interface components {
             minimumGpa: number;
             requiredCourseIds: string[];
         };
+        /** @enum {string} */
+        PromotionDecision: "Promoted" | "PromotedOnCondition" | "Repeats" | "Completed";
+        PromotionDecisionInput: {
+            /** Format: uuid */
+            studentId: string;
+            decision: components["schemas"]["PromotionDecision"];
+            note?: string | null;
+        };
+        PromotionListDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            className: string;
+            yearName: string;
+            /** Format: int32 */
+            gradeOrder: number;
+            isFinalGrade: boolean;
+            nextGradeName?: string | null;
+            /** Format: double */
+            passMark: number;
+            status: components["schemas"]["ResultSheetStatus"];
+            returnNote?: string | null;
+            /** Format: date-time */
+            approvedAtUtc?: string | null;
+            canEdit: boolean;
+            canApprove: boolean;
+            semesterNames: string[];
+            missing: string[];
+            pupils: components["schemas"]["PromotionPupilDto"][];
+        };
+        PromotionOutcomeDto: {
+            /** Format: int32 */
+            promoted: number;
+            /** Format: int32 */
+            repeats: number;
+            /** Format: int32 */
+            completed: number;
+        };
+        PromotionPupilDto: {
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+            semesterAverages: (number | null)[];
+            /** Format: double */
+            yearAverage?: number | null;
+            proposed: components["schemas"]["PromotionDecision"];
+            decision: components["schemas"]["PromotionDecision"];
+            note?: string | null;
+        };
         PublishGradesRequest: {
             /** Format: uuid */
             semesterId: string;
+        };
+        PupilAccountDto: {
+            /** Format: uuid */
+            studentId: string;
+            /** Format: uuid */
+            userId: string;
+            fullName: string;
+            studentIdNumber: string;
+            canSignIn: boolean;
+            status: string;
+            /** Format: date-time */
+            lastSignInUtc?: string | null;
+            guardians: components["schemas"]["GuardianAccountDto"][];
+        };
+        PupilAttendanceSummaryDto: {
+            /** Format: int32 */
+            daysRecorded: number;
+            /** Format: int32 */
+            present: number;
+            /** Format: int32 */
+            late: number;
+            /** Format: int32 */
+            absent: number;
+            /** Format: int32 */
+            excused: number;
+            /** Format: double */
+            attendancePercentage: number;
+            recentAbsences: string[];
+        };
+        PupilClassDto: {
+            /** Format: uuid */
+            classGroupId: string;
+            displayName: string;
+            gradeName: string;
+            yearName: string;
+            roomNumber: string;
+            homeroomTeacherName?: string | null;
+            attendance: components["schemas"]["PupilAttendanceSummaryDto"];
+        };
+        PupilClassStatusDto: {
+            isPlaced: boolean;
+            class: components["schemas"]["PupilClassDto"];
         };
         /** @enum {string} */
         QuestionType: "MultipleChoice" | "TrueFalse" | "ShortAnswer" | "SubjectiveEssay";
@@ -8550,6 +11275,61 @@ export interface components {
         ReleaseAcademicHoldRequest: Record<string, never>;
         ReplyRequest: {
             body: string;
+        };
+        ReportCardDto: {
+            schoolName: string;
+            /** Format: uuid */
+            studentId: string;
+            studentName: string;
+            studentIdNumber: string;
+            gradeName: string;
+            className: string;
+            yearName: string;
+            semesterName: string;
+            isKindergarten: boolean;
+            subjects: components["schemas"]["ReportCardSubjectDto"][];
+            /** Format: double */
+            average?: number | null;
+            /** Format: int32 */
+            rank?: number | null;
+            /** Format: int32 */
+            rankedOutOf?: number | null;
+            /** Format: int32 */
+            daysAbsent: number;
+            conduct: components["schemas"]["ConductGrade"];
+            comment?: string | null;
+            homeroomTeacherName?: string | null;
+            approvedOn: string;
+            issuedOn: string;
+            verificationCode: string;
+            /** Format: double */
+            yearAverage?: number | null;
+            yearDecision: components["schemas"]["PromotionDecision"];
+            nextGradeName?: string | null;
+        };
+        ReportCardListDto: {
+            isHeld: boolean;
+            heldMessage?: string | null;
+            cards: components["schemas"]["ReportCardSummaryDto"][];
+        };
+        ReportCardSubjectDto: {
+            code: string;
+            title: string;
+            /** Format: double */
+            mark?: number | null;
+            descriptor: components["schemas"]["DescriptiveResult"];
+            teacherName?: string | null;
+        };
+        ReportCardSummaryDto: {
+            /** Format: uuid */
+            semesterId: string;
+            semesterName: string;
+            yearName: string;
+            className: string;
+            /** Format: double */
+            average?: number | null;
+            /** Format: date-time */
+            approvedAtUtc: string;
         };
         ReportIncidentRequest: {
             /** Format: uuid */
@@ -8586,6 +11366,22 @@ export interface components {
             status: string;
             grade?: string | null;
         };
+        ResultSemesterDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            isCurrent: boolean;
+            status: components["schemas"]["ResultSheetStatus"];
+            hasSubjects: boolean;
+        };
+        /** @enum {string} */
+        ResultSheetKind: "Semester" | "Year";
+        /** @enum {string} */
+        ResultSheetStatus: "Draft" | "Submitted" | "Approved";
         RevenueVsWaiversDto: {
             /** Format: double */
             totalBilled: number;
@@ -8630,6 +11426,42 @@ export interface components {
             token: string;
             newPassword: string;
         };
+        "SMS.API.Controllers.ClassesController.AddSubjectRequest": {
+            code: string;
+            title: string;
+            /** Format: int32 */
+            periodsPerWeek: number;
+        };
+        "SMS.API.Controllers.ClassesController.PlacePupilsRequest": {
+            studentIds: string[];
+        };
+        "SMS.API.Controllers.ClassesController.RemovePupilRequest": {
+            reason: string;
+        };
+        "SMS.API.Controllers.ClassesController.SaveRegisterRequest": {
+            marks: components["schemas"]["DailyMarkDto"][];
+        };
+        "SMS.API.Controllers.ClassesController.UpdateClassRequest": {
+            roomNumber: string;
+            /** Format: int32 */
+            capacity: number;
+            /** Format: uuid */
+            homeroomTeacherUserId?: string | null;
+        };
+        "SMS.API.Controllers.ClassesController.UpdateSubjectClassRequest": {
+            /** Format: uuid */
+            teacherUserId?: string | null;
+            scheduleDays: components["schemas"]["ScheduleDays"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+        };
+        "SMS.API.Controllers.ClassesController.UpdateSubjectRequest": {
+            title: string;
+            /** Format: int32 */
+            periodsPerWeek: number;
+        };
         "SMS.API.Controllers.FacultyController.AttendanceMarksRequest": {
             marks: components["schemas"]["AttendanceMarkDto"][];
         };
@@ -8670,6 +11502,27 @@ export interface components {
             name: string;
             isCurrent: boolean;
         };
+        "SMS.API.Controllers.ResultsController.ConductRequest": {
+            pupils: components["schemas"]["ConductInput"][];
+        };
+        "SMS.API.Controllers.ResultsController.MarkChangeRequest": {
+            marks?: components["schemas"]["MarkChangeInput"][] | null;
+            descriptor: components["schemas"]["DescriptiveResult"];
+            justification: string;
+        };
+        "SMS.API.Controllers.ResultsController.NoteRequest": {
+            note: string;
+        };
+        "SMS.API.Controllers.ResultsController.PromotionRequest": {
+            pupils: components["schemas"]["PromotionDecisionInput"][];
+        };
+        "SMS.API.Controllers.ResultsController.SaveMarksRequest": {
+            marks?: components["schemas"]["MarkInput"][] | null;
+            descriptors?: components["schemas"]["DescriptorInput"][] | null;
+        };
+        "SMS.API.Controllers.ResultsController.SetAssessmentsRequest": {
+            components: components["schemas"]["AssessmentInput"][];
+        };
         "SMS.API.Controllers.StudentController.GraduationApplyRequest": {
             note?: string | null;
         };
@@ -8709,6 +11562,36 @@ export interface components {
         Sanction: "None" | "Warning" | "Probation" | "Suspension" | "Expulsion";
         /** @enum {string} */
         ScheduleDays: "None" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+        SchoolSemesterDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            term: components["schemas"]["SemesterTerm"];
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            isCurrent: boolean;
+        };
+        /** @enum {string} */
+        SchoolStage: "Kindergarten" | "Primary" | "Middle" | "Secondary";
+        SchoolYearDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            isActive: boolean;
+            semesters: components["schemas"]["SchoolSemesterDto"][];
+        };
+        SchoolYearOptionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+        };
         SectionAssignmentDto: {
             /** Format: uuid */
             assignmentId: string;
@@ -8818,10 +11701,52 @@ export interface components {
             courses: components["schemas"]["CourseGradeItemDto"][];
         };
         /** @enum {string} */
-        SemesterTerm: "Fall" | "Spring" | "Summer" | "Winter";
+        SemesterTerm: "Fall" | "Spring" | "Summer" | "Winter" | "FirstSemester" | "SecondSemester";
         SetAcademicStandingRequest: {
             standing: components["schemas"]["AcademicStanding"];
             reason: string;
+        };
+        SetMonthlyFeeCommand: {
+            /** Format: uuid */
+            programId: string;
+            /** Format: uuid */
+            academicCalendarYearId: string;
+            /** Format: double */
+            monthlyFee: number;
+            /** Format: double */
+            registrationFee: number;
+            /** Format: double */
+            latePenaltyPercentage: number;
+        };
+        SetUpGradesCommand: {
+            /** Format: int32 */
+            lowestGrade: number;
+            /** Format: int32 */
+            highestGrade: number;
+        };
+        SetUpSchoolYearCommand: {
+            name: string;
+            /** Format: date */
+            firstSemesterStart: string;
+            /** Format: date */
+            firstSemesterEnd: string;
+            /** Format: date */
+            secondSemesterStart: string;
+            /** Format: date */
+            secondSemesterEnd: string;
+            makeCurrent: boolean;
+        };
+        SignInSlipDto: {
+            /** Format: uuid */
+            userId: string;
+            fullName: string;
+            role: string;
+            detail: string;
+            signInNames: string[];
+            oneTimePassword: string;
+            /** Format: date */
+            expiresOn: string;
+            schoolName: string;
         };
         SimulatedCheckoutRequest: {
             action: string;
@@ -9005,6 +11930,9 @@ export interface components {
             /** Format: date-time */
             dueDateUtc: string;
             items: components["schemas"]["InvoiceLineItemDto"][];
+            /** Format: date */
+            billingMonth?: string | null;
+            periodLabel?: string | null;
         };
         StudentLookupDto: {
             /** Format: uuid */
@@ -9046,7 +11974,7 @@ export interface components {
             userId: string;
             studentIdNumber: string;
             fullName: string;
-            email: string;
+            email?: string | null;
             programName: string;
             departmentName: string;
             academicStanding: components["schemas"]["AcademicStanding"];
@@ -9058,6 +11986,24 @@ export interface components {
             hasActiveAcademicHold: boolean;
             /** Format: date */
             admissionDate: string;
+        };
+        SubjectClassDto: {
+            /** Format: uuid */
+            courseId: string;
+            code: string;
+            title: string;
+            /** Format: int32 */
+            periodsPerWeek: number;
+            /** Format: uuid */
+            teacherUserId?: string | null;
+            teacherName?: string | null;
+            scheduleDays: components["schemas"]["ScheduleDays"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+            isTimetabled: boolean;
+            sectionIds: string[];
         };
         SubmitAssignmentCommand: {
             /** Format: uuid */
@@ -9079,6 +12025,12 @@ export interface components {
             answerText?: string | null;
             /** Format: uuid */
             selectedOptionId?: string | null;
+        };
+        TeacherLookupDto: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            homeroomOf?: string | null;
         };
         TextRequest: {
             text: string;
@@ -9131,6 +12083,12 @@ export interface components {
             /** Format: date-time */
             reviewedAtUtc?: string | null;
         };
+        UnplacedPupilDto: {
+            /** Format: uuid */
+            studentId: string;
+            studentIdNumber: string;
+            name: string;
+        };
         UpcomingDeadlineDto: {
             /** Format: uuid */
             itemId: string;
@@ -9146,6 +12104,17 @@ export interface components {
             continuousScore: number;
             /** Format: double */
             examScore: number;
+        };
+        UpdateInstitutionSettingsCommand: {
+            mode: components["schemas"]["InstitutionMode"];
+            schoolName?: string | null;
+            /** Format: int32 */
+            pupilSignInFromGrade: number;
+            /** Format: double */
+            promotionPassMark: number;
+            showClassRank: boolean;
+            holdReportCardForUnpaidFees: boolean;
+            showEthiopianCalendar: boolean;
         };
         UploadDepositSlipCommand: {
             /** Format: uuid */
@@ -9172,7 +12141,7 @@ export interface components {
         UserProfileDto: {
             /** Format: uuid */
             id: string;
-            email: string;
+            email?: string | null;
             firstName: string;
             lastName: string;
             fullName: string;

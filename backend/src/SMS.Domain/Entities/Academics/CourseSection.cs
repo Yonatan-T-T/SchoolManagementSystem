@@ -23,6 +23,9 @@ public class CourseSection : BaseEntity, IConcurrencyAware
 
     public int MaxCapacity { get; private set; }
     public int CurrentEnrollment { get; private set; }
+
+    /// <summary>K-12 only: the class (Grade 7 A) this subject class is taught to. Null for university sections.</summary>
+    public Guid? ClassGroupId { get; private set; }
     public byte[] RowVersion { get; set; } = [];
 
     private CourseSection() { }
@@ -81,6 +84,25 @@ public class CourseSection : BaseEntity, IConcurrencyAware
 
         // Overlap: StartA < EndB and StartB < EndA
         return StartTime < end && start < EndTime;
+    }
+
+    /// <summary>K-12: links the section to the class it is taught to.</summary>
+    public void AttachToClass(Guid classGroupId)
+    {
+        if (ClassGroupId.HasValue && ClassGroupId != classGroupId)
+            throw new InvalidOperationException("This subject class already belongs to another class.");
+        ClassGroupId = classGroupId;
+        MarkUpdated();
+    }
+
+    /// <summary>K-12: a class's room and size apply to all its subject classes. The size cannot drop below the pupils already placed.</summary>
+    public void SetRoomAndCapacity(string roomNumber, int capacity)
+    {
+        if (capacity < CurrentEnrollment)
+            throw new InvalidOperationException($"The class already has {CurrentEnrollment} pupils; its size cannot be set below that.");
+        RoomNumber = roomNumber.Trim();
+        MaxCapacity = capacity;
+        MarkUpdated();
     }
 
     public void AssignInstructor(Guid? instructorId)

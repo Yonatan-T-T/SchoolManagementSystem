@@ -1,12 +1,15 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using SMS.Application.Features.StudentPortal.DTOs;
 
 namespace SMS.Application.Features.StudentPortal.Commands;
 
+[RequiresFeature(InstitutionFeature.CourseRegistration)]
 public record RegisterCoursesCommand(
     Guid StudentId,
     List<Guid> CourseSectionIds) : IRequest<RegistrationResultDto>;
 
+[RequiresFeature(InstitutionFeature.CourseRegistration)]
 public record DropCourseCommand(
     Guid StudentId,
     Guid EnrollmentId,

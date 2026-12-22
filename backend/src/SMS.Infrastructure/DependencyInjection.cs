@@ -39,6 +39,7 @@ public static class DependencyInjection
         // Background Workers
         services.AddHostedService<FinancialHoldBackgroundWorker>();
         services.AddHostedService<WaitlistExpiryWorker>();
+        services.AddHostedService<IdempotencyCleanupWorker>();
 
         // Interceptors
         services.AddScoped<AuditLogInterceptor>();

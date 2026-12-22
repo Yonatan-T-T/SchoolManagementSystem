@@ -5,7 +5,9 @@ namespace SMS.Domain.Entities.Students;
 public enum DocumentType
 {
     Transcript = 1,
-    EnrollmentLetter = 2
+    EnrollmentLetter = 2,
+    /// <summary>K-12: a semester report card.</summary>
+    ReportCard = 3
 }
 
 /// <summary>

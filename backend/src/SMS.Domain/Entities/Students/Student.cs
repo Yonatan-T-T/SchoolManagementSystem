@@ -102,6 +102,13 @@ public class Student : BaseEntity, IConcurrencyAware
         MarkUpdated();
     }
 
+    /// <summary>K-12: a promoted pupil moves to the next grade (the grade is the pupil's programme).</summary>
+    public void MoveToGrade(Guid programId)
+    {
+        ProgramId = programId;
+        MarkUpdated();
+    }
+
     public void Graduate(DateOnly date)
     {
         GraduationDate = date;

@@ -38,7 +38,33 @@ public enum SemesterTerm
     Fall = 1,
     Spring = 2,
     Summer = 3,
-    Winter = 4
+    Winter = 4,
+    // K-12 schools: two semesters a year.
+    FirstSemester = 5,
+    SecondSemester = 6
+}
+
+/// <summary>Whether this installation runs a university or a K-12 school. One mode per install.</summary>
+public enum InstitutionMode
+{
+    University = 1,
+    K12 = 2
+}
+
+/// <summary>A university degree programme, or (in K-12 mode) one grade such as "Grade 7".</summary>
+public enum ProgramKind
+{
+    Degree = 1,
+    GradeLevel = 2
+}
+
+/// <summary>Stages of the Ethiopian school system: KG, primary (1-6), middle (7-8), secondary (9-12).</summary>
+public enum SchoolStage
+{
+    Kindergarten = 1,
+    Primary = 2,
+    Middle = 3,
+    Secondary = 4
 }
 
 public enum PrerequisiteType
@@ -91,6 +117,13 @@ public enum InvoiceItemType
     LatePenalty = 4,
     LibraryFee = 5,
     DiscountWaiver = 6
+}
+
+/// <summary>How a fee structure charges: per credit each semester (university) or a fixed fee each month (K-12).</summary>
+public enum FeeBasis
+{
+    PerCredit = 1,
+    Monthly = 2
 }
 
 public enum PaymentMethod

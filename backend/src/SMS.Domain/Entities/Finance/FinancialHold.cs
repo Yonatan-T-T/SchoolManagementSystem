@@ -39,8 +39,10 @@ public class FinancialHold : BaseEntity
     {
         StudentId = studentId;
         Reason = reason.Trim();
-        OutstandingBalance = outstandingBalance;
-        ThresholdAmount = thresholdAmount;
+        // Copy the values: Money is mapped as an owned type, and EF must never see one instance owned by two rows
+        // (e.g. the account's CurrentBalance, or one threshold shared by every hold placed in a sweep).
+        OutstandingBalance = new Money(outstandingBalance.Amount, outstandingBalance.Currency);
+        ThresholdAmount = new Money(thresholdAmount.Amount, thresholdAmount.Currency);
         PlacedAtUtc = DateTime.UtcNow;
         IsActive = true;
         PlacedBySystem = placedBySystem;

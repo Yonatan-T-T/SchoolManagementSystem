@@ -29,6 +29,10 @@ public class WaitlistExpiryWorker : BackgroundService
                 int offered = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new ProcessWaitlistsCommand(), stoppingToken);
                 if (offered > 0) _logger.LogInformation("Waitlist sweep offered {Count} seat(s).", offered);
             }
+            catch (SMS.Application.Common.Exceptions.FeatureUnavailableException)
+            {
+                // K-12 schools have no waitlists: nothing to sweep, and nothing worth logging every ten minutes.
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Waitlist sweep failed.");

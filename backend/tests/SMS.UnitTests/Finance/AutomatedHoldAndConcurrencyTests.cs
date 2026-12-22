@@ -23,7 +23,7 @@ public class AutomatedHoldAndConcurrencyTests
 
         Assert.Equal(v1, account.RowVersion);
 
-        account.ApplyDebit(new Money(1000.00m, "USD"));
+        account.ApplyDebit(new Money(1000.00m, "ETB"));
 
         // Simulate EF Core optimistic concurrency token progression
         byte[] v2 = [0, 0, 0, 0, 0, 0, 0, 2];
@@ -67,8 +67,8 @@ public class AutomatedHoldAndConcurrencyTests
     public void FinancialHold_ThresholdTrigger_PlacesHoldWhenBalanceExceeded()
     {
         var studentId = Guid.NewGuid();
-        var balance = new Money(1450.00m, "USD");
-        var threshold = new Money(100.00m, "USD");
+        var balance = new Money(1450.00m, "ETB");
+        var threshold = new Money(100.00m, "ETB");
 
         var hold = new FinancialHold(
             studentId,
@@ -91,7 +91,7 @@ public class AutomatedHoldAndConcurrencyTests
         var account = new FinancialAccount(student.Id, "ACC-" + student.StudentIdNumber);
 
         // Student incurs tuition debt
-        account.ApplyDebit(new Money(1200.00m, "USD"));
+        account.ApplyDebit(new Money(1200.00m, "ETB"));
         student.SetFinancialHold(true);
         Assert.True(student.HasActiveFinancialHold);
 
@@ -99,11 +99,11 @@ public class AutomatedHoldAndConcurrencyTests
             student.Id,
             "Tuition balance overdue past fee deadline.",
             account.CurrentBalance,
-            new Money(100.00m, "USD"),
+            new Money(100.00m, "ETB"),
             placedBySystem: true);
 
         // Payment of $1,150.00 brings remaining balance to $50.00 (below $100 threshold)
-        account.ApplyCredit(new Money(1150.00m, "USD"));
+        account.ApplyCredit(new Money(1150.00m, "ETB"));
         Assert.Equal(50.00m, account.CurrentBalance.Amount);
 
         decimal clearanceThreshold = 100.00m;

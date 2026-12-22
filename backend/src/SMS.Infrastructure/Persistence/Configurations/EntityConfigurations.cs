@@ -7,6 +7,7 @@ using SMS.Domain.Entities.Faculty;
 using SMS.Domain.Entities.Finance;
 using SMS.Domain.Entities.Security;
 using SMS.Domain.Entities.Students;
+using SMS.Domain.Enums;
 
 namespace SMS.Infrastructure.Persistence.Configurations;
 
@@ -17,13 +18,15 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("Users");
         builder.HasKey(u => u.Id);
 
-        builder.Property(u => u.Email).IsRequired().HasMaxLength(256);
-        builder.HasIndex(u => u.Email).IsUnique();
+        builder.Property(u => u.Email).HasMaxLength(256);
+        builder.HasIndex(u => u.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
+        builder.Property(u => u.Username).HasMaxLength(64);
+        builder.HasIndex(u => u.Username).IsUnique().HasFilter("\"Username\" IS NOT NULL");
 
         builder.Property(u => u.FirstName).IsRequired().HasMaxLength(100);
         builder.Property(u => u.LastName).IsRequired().HasMaxLength(100);
         builder.Property(u => u.PhoneNumber).HasMaxLength(32);
-        builder.Property(u => u.NationalId).HasMaxLength(128); // encrypted string
+        builder.Property(u => u.NationalId).HasMaxLength(256); // AES-GCM ciphertext (see SMSDbContext)
         builder.Property(u => u.PasswordHash).IsRequired().HasMaxLength(512);
         builder.Property(u => u.MfaSecret).HasMaxLength(256);
 
@@ -115,6 +118,9 @@ public class ProgramConfiguration : IEntityTypeConfiguration<Program>
         builder.HasIndex(p => p.Code).IsUnique();
         builder.Property(p => p.Name).IsRequired().HasMaxLength(200);
         builder.Property(p => p.MinimumGraduationGpa).HasPrecision(3, 2);
+        builder.Property(p => p.Kind).HasDefaultValue(ProgramKind.Degree).HasSentinel((ProgramKind)0);
+        // One program per grade in a K-12 school.
+        builder.HasIndex(p => p.GradeOrder).IsUnique().HasFilter("\"GradeOrder\" IS NOT NULL");
 
         builder.HasOne(p => p.Department)
             .WithMany(d => d.Programs)
@@ -191,6 +197,13 @@ public class CourseSectionConfiguration : IEntityTypeConfiguration<CourseSection
             .WithMany()
             .HasForeignKey(cs => cs.InstructorId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // K-12: the class a subject class is taught to (null for university sections).
+        builder.HasOne<SMS.Domain.Entities.Academics.ClassGroup>()
+            .WithMany()
+            .HasForeignKey(cs => cs.ClassGroupId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(cs => cs.ClassGroupId);
     }
 }
 

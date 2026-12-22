@@ -28,11 +28,18 @@ public class StudentCommandHandlers :
     private readonly ICurrentUserService? _currentUserService;
     private readonly SMS.Application.Features.Notifications.INotifier? _notifier;
 
-    public StudentCommandHandlers(ISMSDbContext dbContext, ICurrentUserService? currentUserService = null, SMS.Application.Features.Notifications.INotifier? notifier = null)
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
+
+    public StudentCommandHandlers(
+        ISMSDbContext dbContext,
+        ICurrentUserService? currentUserService = null,
+        SMS.Application.Features.Notifications.INotifier? notifier = null,
+        SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _notifier = notifier;
+        _institution = institution;
     }
 
     private void EnsureStudentOwnership(Guid targetStudentId)
@@ -94,6 +101,11 @@ public class StudentCommandHandlers :
 
         if (sections.Count != request.CourseSectionIds.Count)
             throw new KeyNotFoundException("One or more requested course sections were not found.");
+
+        // Every rule below (registration window, credit cap, tariff) is evaluated for ONE semester, so a request may
+        // not mix sections from different semesters: otherwise a closed semester's section would ride along unchecked.
+        if (sections.Select(s => s.SemesterId).Distinct().Count() > 1)
+            throw new InvalidOperationException("Register for one semester at a time: the selected sections belong to different semesters.");
 
         var semester = sections.First().Semester;
         DateTime nowUtc = DateTime.UtcNow;
@@ -327,7 +339,7 @@ public class StudentCommandHandlers :
             cancellationToken);
 
         if (!isEnrolled)
-            throw new UnauthorizedAccessException("You are not actively enrolled in this course section.");
+            throw new ForbiddenAccessException("You are not actively enrolled in this course section.");
 
         bool isLate = DateTime.UtcNow > assignment.DueDateUtc;
         if (isLate && !assignment.AllowLateSubmission)
@@ -391,7 +403,9 @@ public class StudentCommandHandlers :
             throw new InvalidOperationException("Exam is not currently published.");
 
         var student = await _dbContext.Students.FirstOrDefaultAsync(s => s.Id == request.StudentId, cancellationToken);
-        if (student != null && student.HasActiveFinancialHold)
+        // A school (K-12) decides what unpaid fees block, and never a pupil's exams; a university blocks exam sitting.
+        bool school = _institution != null && (await _institution.GetAsync(cancellationToken)).Mode == InstitutionMode.K12;
+        if (student != null && student.HasActiveFinancialHold && !school)
         {
             throw new InvalidOperationException("Examination Sitting Blocked: Active financial hold detected. Clear overdue balance to generate hall ticket and sit for exams.");
         }
@@ -401,7 +415,7 @@ public class StudentCommandHandlers :
             cancellationToken);
 
         if (!isEnrolled)
-            throw new UnauthorizedAccessException("You are not actively enrolled in this course section.");
+            throw new ForbiddenAccessException("You are not actively enrolled in this course section.");
 
         var existingSitting = await _dbContext.ExamSittings
             .Include(s => s.Answers)

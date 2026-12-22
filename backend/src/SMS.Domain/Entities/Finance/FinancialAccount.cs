@@ -1,6 +1,7 @@
 using SMS.Domain.Common;
 using SMS.Domain.Entities.Academics;
 using SMS.Domain.Entities.Students;
+using SMS.Domain.Enums;
 using SMS.Domain.ValueObjects;
 
 namespace SMS.Domain.Entities.Finance;
@@ -18,11 +19,18 @@ public class FeeStructure : BaseEntity
     public Money LabFeeRate { get; private set; }
     public decimal LatePenaltyPercentage { get; private set; } = 5.0m; // 5% default
 
+    /// <summary>How the program is charged: per credit each semester (university) or a fixed fee each month (K-12 grade).</summary>
+    public FeeBasis Basis { get; private set; } = FeeBasis.PerCredit;
+
+    /// <summary>K-12: the fee for one month of school. Zero for per-credit tariffs.</summary>
+    public Money MonthlyFee { get; private set; }
+
     private FeeStructure()
     {
         PerCreditRate = Money.Zero();
         RegistrationFee = Money.Zero();
         LabFeeRate = Money.Zero();
+        MonthlyFee = Money.Zero();
     }
 
     public FeeStructure(
@@ -39,6 +47,30 @@ public class FeeStructure : BaseEntity
         RegistrationFee = registrationFee;
         LabFeeRate = labFeeRate;
         LatePenaltyPercentage = latePenaltyPercentage;
+        MonthlyFee = Money.Zero(perCreditRate.Currency);
+    }
+
+    /// <summary>K-12: a grade's monthly fee and yearly registration fee for one school year.</summary>
+    public static FeeStructure Monthly(Guid gradeProgramId, Guid academicCalendarYearId, Money monthlyFee, Money registrationFee, decimal latePenaltyPercentage)
+    {
+        var fs = new FeeStructure(gradeProgramId, academicCalendarYearId, Money.Zero(monthlyFee.Currency), registrationFee, Money.Zero(monthlyFee.Currency), latePenaltyPercentage);
+        fs.SetMonthly(monthlyFee, registrationFee, latePenaltyPercentage);
+        return fs;
+    }
+
+    public void SetMonthly(Money monthlyFee, Money registrationFee, decimal latePenaltyPercentage)
+    {
+        if (monthlyFee.IsNegative || registrationFee.IsNegative)
+            throw new ArgumentException("Fees cannot be negative.");
+        if (latePenaltyPercentage < 0m || latePenaltyPercentage > 100m)
+            throw new ArgumentOutOfRangeException(nameof(latePenaltyPercentage), "The late penalty must be between 0 and 100 percent.");
+        Basis = FeeBasis.Monthly;
+        MonthlyFee = monthlyFee;
+        RegistrationFee = registrationFee;
+        PerCreditRate = Money.Zero(monthlyFee.Currency);
+        LabFeeRate = Money.Zero(monthlyFee.Currency);
+        LatePenaltyPercentage = Math.Round(latePenaltyPercentage, 2);
+        MarkUpdated();
     }
 
     public void Update(Money perCreditRate, Money registrationFee, Money labFeeRate, decimal latePenalty)

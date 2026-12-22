@@ -82,7 +82,7 @@ public class FinancialHoldBackgroundWorker : BackgroundService
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         _logger.LogInformation("Evaluating automated financial holds across student ledger balances...");
-        int holdsPlaced = await mediator.Send(new EvaluateFinancialHoldsCommand(100.00m, "USD"), cancellationToken);
+        int holdsPlaced = await mediator.Send(new EvaluateFinancialHoldsCommand(100.00m, SMS.Domain.ValueObjects.Money.DefaultCurrency), cancellationToken);
         _logger.LogInformation("Financial hold evaluation complete. Newly placed active holds: {Count}.", holdsPlaced);
         return holdsPlaced;
     }

@@ -12,9 +12,9 @@ public class TariffAndInstallmentTests
     {
         var programId = Guid.NewGuid();
         var calendarYearId = Guid.NewGuid();
-        var perCredit = new Money(350.00m, "USD");
-        var regFee = new Money(50.00m, "USD");
-        var labRate = new Money(150.00m, "USD");
+        var perCredit = new Money(350.00m, "ETB");
+        var regFee = new Money(50.00m, "ETB");
+        var labRate = new Money(150.00m, "ETB");
 
         var feeStructure = new FeeStructure(programId, calendarYearId, perCredit, regFee, labRate, latePenaltyPercentage: 5.0m);
 
@@ -24,7 +24,7 @@ public class TariffAndInstallmentTests
         Assert.Equal(5.0m, feeStructure.LatePenaltyPercentage);
 
         // Update fee tariff tier
-        feeStructure.Update(new Money(380.00m, "USD"), new Money(60.00m, "USD"), new Money(160.00m, "USD"), 6.0m);
+        feeStructure.Update(new Money(380.00m, "ETB"), new Money(60.00m, "ETB"), new Money(160.00m, "ETB"), 6.0m);
         Assert.Equal(380.00m, feeStructure.PerCreditRate.Amount);
         Assert.Equal(60.00m, feeStructure.RegistrationFee.Amount);
         Assert.Equal(160.00m, feeStructure.LabFeeRate.Amount);
@@ -95,17 +95,17 @@ public class TariffAndInstallmentTests
             Guid.NewGuid(),
             1,
             new DateOnly(2026, 9, 15),
-            new Money(1200.00m, "USD"));
+            new Money(1200.00m, "ETB"));
 
         Assert.Equal(InstallmentStatus.Pending, installment.Status);
 
         // Partial payment: $500
-        installment.RecordPayment(new Money(500.00m, "USD"));
+        installment.RecordPayment(new Money(500.00m, "ETB"));
         Assert.Equal(500.00m, installment.AmountPaid.Amount);
         Assert.Equal(InstallmentStatus.PartiallyPaid, installment.Status);
 
         // Remaining payment: $700
-        installment.RecordPayment(new Money(700.00m, "USD"));
+        installment.RecordPayment(new Money(700.00m, "ETB"));
         Assert.Equal(1200.00m, installment.AmountPaid.Amount);
         Assert.Equal(InstallmentStatus.PaidInFull, installment.Status);
     }
@@ -122,7 +122,7 @@ public class TariffAndInstallmentTests
             studentId,
             semesterId,
             coveragePercentage: 75.0m,
-            maxCoverageAmount: new Money(5000.00m, "USD"));
+            maxCoverageAmount: new Money(5000.00m, "ETB"));
 
         Assert.Equal(75.0m, sponsor.CoveragePercentage);
         Assert.Equal(5000.00m, sponsor.MaxCoverageAmount.Amount);
@@ -130,11 +130,11 @@ public class TariffAndInstallmentTests
         Assert.Equal(0.00m, sponsor.PaidAmount.Amount);
 
         // Sponsor billed $3,000
-        sponsor.RecordSponsorInvoice(new Money(3000.00m, "USD"));
+        sponsor.RecordSponsorInvoice(new Money(3000.00m, "ETB"));
         Assert.Equal(3000.00m, sponsor.BilledAmount.Amount);
 
         // Sponsor pays $3,000
-        sponsor.RecordSponsorPayment(new Money(3000.00m, "USD"));
+        sponsor.RecordSponsorPayment(new Money(3000.00m, "ETB"));
         Assert.Equal(3000.00m, sponsor.PaidAmount.Amount);
     }
 

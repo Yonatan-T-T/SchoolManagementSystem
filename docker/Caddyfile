@@ -1,0 +1,23 @@
+# HTTPS front door for a campus install. Each portal gets its own hostname, so the student and staff portals keep
+# separate sign-in cookies, and the refresh cookie (always Secure) is sent over HTTPS.
+#
+# Campus network (default): Caddy acts as its own certificate authority ("local_certs"). Install its root certificate
+# once on every computer and phone that uses the portals:
+#     docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./sms-campus-root.crt
+# Point both hostnames at this server in the campus DNS (or each computer's hosts file).
+#
+# Public domain instead: delete the "local_certs" line and set the hostnames to real DNS names; Caddy then gets
+# trusted certificates from Let's Encrypt automatically (ports 80 and 443 must be reachable from the internet).
+{
+	local_certs
+}
+
+{$STUDENT_HOST:student.school.internal} {
+	encode gzip
+	reverse_proxy student-portal:80
+}
+
+{$STAFF_HOST:staff.school.internal} {
+	encode gzip
+	reverse_proxy staff-portal:80
+}
