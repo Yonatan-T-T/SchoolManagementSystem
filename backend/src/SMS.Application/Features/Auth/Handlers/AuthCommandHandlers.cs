@@ -14,36 +14,37 @@ namespace SMS.Application.Features.Auth.Handlers;
 
 public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
 {
-    private const int MaxFailedAttempts = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-    private const string InvalidCredentialsMessage = "Invalid email or password.";
+    internal const int MaxFailedAttempts = 5;
+    internal static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    internal const string InvalidCredentialsMessage = "Invalid sign-in name or password.";
+    internal const string ExpiredSlipMessage = "This one-time password has expired. Ask the school office for a new sign-in slip.";
 
     private readonly ISMSDbContext _dbContext;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITotpService _totpService;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
 
     public LoginCommandHandler(
         ISMSDbContext dbContext,
         IPasswordHasher passwordHasher,
         ITotpService totpService,
-        IJwtTokenService jwtTokenService)
+        IJwtTokenService jwtTokenService,
+        SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
         _totpService = totpService;
         _jwtTokenService = jwtTokenService;
+        _institution = institution;
     }
 
     public async Task<AuthResultDto> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        string email = request.Email.Trim().ToLowerInvariant();
         DateTime nowUtc = DateTime.UtcNow;
 
-        var user = await _dbContext.Users
-            .Include(u => u.UserRoles)
-                .ThenInclude(ur => ur.Role)
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        // Email, a pupil's student ID or a guardian's phone number.
+        var user = await SMS.Application.Features.Auth.SignInNames.FindUserAsync(_dbContext, request.Email, cancellationToken);
 
         if (user == null || !user.IsActive)
         {
@@ -57,11 +58,25 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             throw new UnauthorizedAccessException("Account temporarily locked after repeated failed sign-ins. Try again later.");
         }
 
-        if (!_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+        string candidate = user.MustChangePassword ? SMS.Application.Features.Auth.SignInNames.NormalizeOneTimePassword(request.Password) : request.Password;
+        if (!_passwordHasher.VerifyPassword(candidate, user.PasswordHash))
         {
             user.RegisterFailedLogin(nowUtc, MaxFailedAttempts, LockoutDuration);
             await _dbContext.SaveChangesAsync(cancellationToken);
             throw new UnauthorizedAccessException(InvalidCredentialsMessage);
+        }
+
+        // Checked only after the password, so these messages never tell a stranger which accounts exist.
+        var blocked = await SMS.Application.Features.Auth.PupilSignInRule.BlockedReasonAsync(_dbContext, _institution, user, cancellationToken);
+        if (blocked != null) throw new UnauthorizedAccessException(blocked);
+
+        if (user.MustChangePassword)
+        {
+            if (user.TemporaryPasswordExpired(nowUtc)) throw new UnauthorizedAccessException(ExpiredSlipMessage);
+            user.ClearFailedLogins();
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            // No token: the one-time password only lets the person choose their own password.
+            return new AuthResultDto(AccessToken: null, ExpiresInMinutes: 0, User: null, RequiresPasswordChange: true);
         }
 
         var roles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
@@ -75,11 +90,18 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
                 return new AuthResultDto(AccessToken: null, ExpiresInMinutes: 0, User: null, RequiresMfa: true);
             }
 
-            if (!_totpService.VerifyCode(user.MfaSecret, request.MfaCode))
+            long? step = _totpService.VerifyCodeStep(user.MfaSecret, request.MfaCode);
+            if (step == null)
             {
                 user.RegisterFailedLogin(nowUtc, MaxFailedAttempts, LockoutDuration);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 throw new UnauthorizedAccessException("Invalid 6-digit MFA verification code.");
+            }
+
+            // A code works once: someone who sees it over a shoulder or in a phishing proxy cannot reuse it.
+            if (!user.TryConsumeMfaStep(step.Value))
+            {
+                throw new UnauthorizedAccessException("That code was already used. Wait for the next code in your authenticator app.");
             }
         }
 
@@ -133,13 +155,21 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
 
 public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, AuthResultDto>
 {
+    internal const string RotationReason = "Replaced by token rotation";
+    internal static readonly TimeSpan RotationGracePeriod = TimeSpan.FromSeconds(30);
+
     private readonly ISMSDbContext _dbContext;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
 
-    public RefreshTokenCommandHandler(ISMSDbContext dbContext, IJwtTokenService jwtTokenService)
+    public RefreshTokenCommandHandler(
+        ISMSDbContext dbContext,
+        IJwtTokenService jwtTokenService,
+        SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
         _jwtTokenService = jwtTokenService;
+        _institution = institution;
     }
 
     public async Task<AuthResultDto> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
@@ -162,8 +192,14 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, A
             throw new UnauthorizedAccessException("Session invalid or expired. Please sign in again.");
         }
 
+        // Two tabs, or a page reload in the middle of a refresh, can present the same token a moment apart. A token that
+        // was rotated only seconds ago is that race, not theft: issue a fresh token instead of ending every session.
+        bool isConcurrentRotation = existingToken.IsRevoked &&
+            existingToken.ReasonRevoked == RotationReason &&
+            existingToken.RevokedAtUtc >= DateTime.UtcNow - RotationGracePeriod;
+
         // --- AUTOMATIC REUSE DETECTION & TOKEN FAMILY REVOCATION ---
-        if (existingToken.IsRevoked)
+        if (existingToken.IsRevoked && !isConcurrentRotation)
         {
             // A previously used/rotated token is being presented! This indicates token theft.
             // Immediately revoke all remaining active tokens for this user family.
@@ -192,11 +228,23 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, A
             throw new UnauthorizedAccessException("User account is inactive.");
         }
 
+        // A one-time password from the school, or a pupil below the sign-in grade (the school can raise it), ends the session too.
+        if (user.MustChangePassword)
+            throw new UnauthorizedAccessException("Your password was reset by the school. Sign in with the one-time password on your sign-in slip.");
+        var blocked = await SMS.Application.Features.Auth.PupilSignInRule.BlockedReasonAsync(_dbContext, _institution, user, cancellationToken);
+        if (blocked != null)
+        {
+            existingToken.Revoke("Pupil sign-in not allowed for this grade");
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            throw new UnauthorizedAccessException(blocked);
+        }
+
         // --- ROTATE TOKEN ---
         string newRawRefreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         string newHash = ComputeSha256(newRawRefreshToken);
 
-        existingToken.Revoke("Replaced by token rotation", newHash);
+        if (!isConcurrentRotation)
+            existingToken.Revoke(RotationReason, newHash);
 
         _dbContext.RefreshTokens.Add(new RefreshToken(
             user.Id,
@@ -263,15 +311,44 @@ public class RevokeTokenCommandHandler : IRequestHandler<RevokeTokenCommand, boo
     }
 }
 
+/// <summary>
+/// The secret being enrolled never comes back from the browser as a trusted value: the server hands out an encrypted,
+/// 15-minute enrollment token bound to the user, and only a secret recovered from that token can be switched on.
+/// </summary>
+internal static class MfaEnrollmentToken
+{
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
+    private const string Purpose = "mfa-enroll-v1";
+
+    public static string Issue(ISensitiveDataProtector protector, Guid userId, string secret, DateTime nowUtc) =>
+        protector.Protect($"{Purpose}|{userId:N}|{nowUtc.Add(Lifetime).Ticks}|{secret}");
+
+    public static string? Redeem(ISensitiveDataProtector protector, string token, Guid userId, DateTime nowUtc)
+    {
+        if (string.IsNullOrWhiteSpace(token) || !token.StartsWith("enc$", StringComparison.Ordinal)) return null;
+        string payload;
+        try { payload = protector.Unprotect(token); }
+        catch { return null; }
+
+        var parts = payload.Split('|');
+        if (parts.Length != 4 || parts[0] != Purpose) return null;
+        if (!Guid.TryParseExact(parts[1], "N", out var tokenUser) || tokenUser != userId) return null;
+        if (!long.TryParse(parts[2], out var ticks) || new DateTime(ticks, DateTimeKind.Utc) < nowUtc) return null;
+        return parts[3];
+    }
+}
+
 public class SetupMfaCommandHandler : IRequestHandler<SetupMfaCommand, MfaSetupDto>
 {
     private readonly ISMSDbContext _dbContext;
     private readonly ITotpService _totpService;
+    private readonly ISensitiveDataProtector _protector;
 
-    public SetupMfaCommandHandler(ISMSDbContext dbContext, ITotpService totpService)
+    public SetupMfaCommandHandler(ISMSDbContext dbContext, ITotpService totpService, ISensitiveDataProtector protector)
     {
         _dbContext = dbContext;
         _totpService = totpService;
+        _protector = protector;
     }
 
     public async Task<MfaSetupDto> Handle(SetupMfaCommand request, CancellationToken cancellationToken)
@@ -280,10 +357,16 @@ public class SetupMfaCommandHandler : IRequestHandler<SetupMfaCommand, MfaSetupD
         if (user == null)
             throw new KeyNotFoundException("User not found.");
 
-        string secret = _totpService.GenerateSecret();
-        string qrUri = _totpService.GenerateQrCodeUri(user.Email, secret);
+        // Replacing a working authenticator needs more than a (possibly stolen) access token: an administrator resets it.
+        if (user.IsMfaEnabled)
+            throw new InvalidOperationException("Two-factor authentication is already on. To move to a new phone, ask an administrator to reset it.");
 
-        return new MfaSetupDto(secret, qrUri, secret);
+        string secret = _totpService.GenerateSecret();
+        string qrUri = _totpService.GenerateQrCodeUri(user.Email ?? user.Username ?? user.FullName, secret);
+        string enrollmentToken = MfaEnrollmentToken.Issue(_protector, user.Id, secret, DateTime.UtcNow);
+
+        // Secret carries the opaque enrollment token (sent back to /mfa/verify); ManualEntryKey is what the user types into the app.
+        return new MfaSetupDto(enrollmentToken, qrUri, secret);
     }
 }
 
@@ -291,11 +374,13 @@ public class VerifyMfaSetupCommandHandler : IRequestHandler<VerifyMfaSetupComman
 {
     private readonly ISMSDbContext _dbContext;
     private readonly ITotpService _totpService;
+    private readonly ISensitiveDataProtector _protector;
 
-    public VerifyMfaSetupCommandHandler(ISMSDbContext dbContext, ITotpService totpService)
+    public VerifyMfaSetupCommandHandler(ISMSDbContext dbContext, ITotpService totpService, ISensitiveDataProtector protector)
     {
         _dbContext = dbContext;
         _totpService = totpService;
+        _protector = protector;
     }
 
     public async Task<bool> Handle(VerifyMfaSetupCommand request, CancellationToken cancellationToken)
@@ -304,11 +389,17 @@ public class VerifyMfaSetupCommandHandler : IRequestHandler<VerifyMfaSetupComman
         if (user == null)
             throw new KeyNotFoundException("User not found.");
 
-        bool isValid = _totpService.VerifyCode(request.Secret, request.Code);
-        if (!isValid)
+        if (user.IsMfaEnabled)
+            throw new InvalidOperationException("Two-factor authentication is already on. To move to a new phone, ask an administrator to reset it.");
+
+        string? secret = MfaEnrollmentToken.Redeem(_protector, request.Secret, user.Id, DateTime.UtcNow)
+            ?? throw new ArgumentException("This setup has expired or is not valid. Start two-factor setup again.");
+
+        long? step = _totpService.VerifyCodeStep(secret, request.Code);
+        if (step == null)
             throw new ArgumentException("Invalid 6-digit TOTP verification code.");
 
-        user.EnableMfa(request.Secret);
+        user.EnableMfa(secret, step);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return true;

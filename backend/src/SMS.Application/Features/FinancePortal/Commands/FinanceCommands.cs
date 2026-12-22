@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using SMS.Application.Features.FinancePortal.DTOs;
 using SMS.Domain.Entities.Finance;
@@ -5,6 +6,7 @@ using SMS.Domain.Enums;
 
 namespace SMS.Application.Features.FinancePortal.Commands;
 
+[RequiresFeature(InstitutionFeature.PerCreditBilling)]
 public record ConfigureFeeStructureCommand(
     Guid ProgramId,
     Guid AcademicCalendarYearId,
@@ -12,7 +14,7 @@ public record ConfigureFeeStructureCommand(
     decimal RegistrationFee,
     decimal LabFeeRate,
     decimal LatePenaltyPercentage,
-    string Currency = "USD") : IRequest<Guid>;
+    string Currency = SMS.Domain.ValueObjects.Money.DefaultCurrency) : IRequest<Guid>;
 
 public record RecordOverTheCounterPaymentCommand(
     Guid CashierUserId,
@@ -29,6 +31,7 @@ public record VerifyBankDepositSlipCommand(
     bool Approved,
     string? RejectionReason = null) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.PerCreditBilling)]
 public record GenerateSemesterInvoicesCommand(
     Guid SemesterId,
     Guid GeneratedByUserId) : IRequest<int>;
@@ -40,7 +43,9 @@ public record ApplyFeeWaiverCommand(
     decimal Amount,
     string Currency,
     string Reason,
-    string? SupportingDocUrl = null) : IRequest<Guid>;
+    string? SupportingDocUrl = null,
+    // Optional: the bill the waiver is for (for example one month's bill); it is taken off that bill first.
+    Guid? InvoiceId = null) : IRequest<Guid>;
 
 public record ProcessRefundCommand(
     Guid ManagerUserId,
@@ -51,7 +56,7 @@ public record ProcessRefundCommand(
 
 public record EvaluateFinancialHoldsCommand(
     decimal ThresholdAmount = 100.00m,
-    string Currency = "USD") : IRequest<int>;
+    string Currency = SMS.Domain.ValueObjects.Money.DefaultCurrency) : IRequest<int>;
 
 public record ConfigureInstallmentPlanCommand(
     string Name,
@@ -69,4 +74,4 @@ public record ConfigureSponsorBillingCommand(
     Guid SemesterId,
     decimal CoveragePercentage,
     decimal MaxCoverageAmount,
-    string Currency = "USD") : IRequest<Guid>;
+    string Currency = SMS.Domain.ValueObjects.Money.DefaultCurrency) : IRequest<Guid>;

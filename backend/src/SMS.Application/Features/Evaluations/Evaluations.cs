@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -16,10 +17,14 @@ public record SectionEvaluationSummaryDto(
     int Responses, int Enrolled, bool Visible,
     double? Clarity, double? Organization, double? FairAssessment, double? Support, double? Overall, List<string> Comments);
 
+[RequiresFeature(InstitutionFeature.CourseEvaluations)]
 public record GetPendingEvaluationsQuery(Guid StudentId) : IRequest<List<PendingEvaluationDto>>;
+[RequiresFeature(InstitutionFeature.CourseEvaluations)]
 public record SubmitEvaluationCommand(Guid StudentId, Guid EnrollmentId, int Clarity, int Organization, int FairAssessment,
     int Support, int Overall, string? Comment) : IRequest<Unit>;
+[RequiresFeature(InstitutionFeature.CourseEvaluations)]
 public record GetInstructorEvaluationsQuery(Guid InstructorUserId) : IRequest<List<SectionEvaluationSummaryDto>>;
+[RequiresFeature(InstitutionFeature.CourseEvaluations)]
 public record GetEvaluationSummaryQuery(Guid? SemesterId) : IRequest<List<SectionEvaluationSummaryDto>>;
 
 public static class EvaluationRules

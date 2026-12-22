@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using SMS.Application.Common.Institution;
 using SMS.Application.Common.Interfaces;
 using SMS.Application.Features.FacultyPortal.DTOs;
 using SMS.Application.Features.FacultyPortal.Queries;
@@ -16,11 +17,20 @@ public class FacultyQueryHandlers :
     IRequestHandler<GetFacultyLeaveHistoryQuery, List<FacultyLeaveRequestDto>>
 {
     private readonly ISMSDbContext _dbContext;
+    private readonly IInstitutionSettingsProvider? _institution;
 
-    public FacultyQueryHandlers(ISMSDbContext dbContext)
+    public FacultyQueryHandlers(ISMSDbContext dbContext, IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
+        _institution = institution;
     }
+
+    /// <summary>
+    /// K-12 subject classes exist in both semesters from the start of the year; a teacher works in the current one, so
+    /// their lists show it only (otherwise every class appears twice). Null for a university: lists unchanged.
+    /// </summary>
+    private Task<Guid?> SchoolSemesterAsync(CancellationToken ct) =>
+        _institution == null ? Task.FromResult<Guid?>(null) : SMS.Application.Features.Classes.ClassRules.SchoolListingSemesterAsync(_dbContext, _institution, ct);
 
     public async Task<FacultyDashboardDto> Handle(GetFacultyDashboardQuery request, CancellationToken cancellationToken)
     {
@@ -32,10 +42,12 @@ public class FacultyQueryHandlers :
             .Include(fp => fp.Department)
             .FirstOrDefaultAsync(fp => fp.UserId == request.FacultyUserId, cancellationToken);
 
+        var schoolSemester = await SchoolSemesterAsync(cancellationToken);
         var sections = await _dbContext.CourseSections
             .AsNoTracking()
             .Include(cs => cs.Course)
             .Where(cs => cs.InstructorId == request.FacultyUserId)
+            .Where(cs => schoolSemester == null || cs.SemesterId == schoolSemester)
             .Select(cs => new AssignedSectionDto(
                 cs.Id,
                 cs.Course.Code,
@@ -72,10 +84,12 @@ public class FacultyQueryHandlers :
 
     public async Task<List<AssignedSectionDto>> Handle(GetAssignedSectionsQuery request, CancellationToken cancellationToken)
     {
+        var schoolSemester = await SchoolSemesterAsync(cancellationToken);
         return await _dbContext.CourseSections
             .AsNoTracking()
             .Include(cs => cs.Course)
             .Where(cs => cs.InstructorId == request.FacultyUserId)
+            .Where(cs => schoolSemester == null || cs.SemesterId == schoolSemester)
             .Select(cs => new AssignedSectionDto(
                 cs.Id,
                 cs.Course.Code,
@@ -102,7 +116,7 @@ public class FacultyQueryHandlers :
             throw new KeyNotFoundException("Course section not found.");
 
         if (section.InstructorId != request.FacultyUserId)
-            throw new UnauthorizedAccessException("Forbidden: You are not the assigned instructor for this course section.");
+            throw new SMS.Application.Common.Exceptions.ForbiddenAccessException("You are not the assigned instructor for this course section.");
 
         await SMS.Application.Features.Grades.GradePosting.EnsureRecordsAsync(_dbContext, section.Id, cancellationToken);
 

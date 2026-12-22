@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using SMS.Application.Common;
 using FluentValidation;
 using MediatR;
@@ -29,12 +30,19 @@ public record DegreeAuditDto(
 
 public record ProgramRequirementsDto(Guid ProgramId, string Code, string Name, int TotalCreditsRequired, decimal MinimumGpa, List<Guid> RequiredCourseIds);
 
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record GetDegreeAuditQuery(Guid StudentId) : IRequest<DegreeAuditDto>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record ApplyForGraduationCommand(Guid StudentId, string? Note) : IRequest<Guid>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record WithdrawGraduationApplicationCommand(Guid StudentId) : IRequest<Unit>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record ListGraduationApplicationsQuery(string? Status, PageRequest? Page = null) : IRequest<Paged<GraduationApplicationDto>>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record ReviewGraduationApplicationCommand(Guid ApplicationId, Guid ReviewerUserId, bool Approve, string? Note) : IRequest<Unit>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record GetProgramRequirementsQuery(Guid ProgramId) : IRequest<ProgramRequirementsDto>;
+[RequiresFeature(InstitutionFeature.DegreeAudit)]
 public record SetProgramRequirementsCommand(Guid ProgramId, List<Guid> CourseIds) : IRequest<ProgramRequirementsDto>;
 
 public class ApplyForGraduationValidator : AbstractValidator<ApplyForGraduationCommand>

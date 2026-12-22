@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using SMS.Application.Features.RegistrarPortal.DTOs;
 using SMS.Domain.Enums;
@@ -7,14 +8,16 @@ namespace SMS.Application.Features.RegistrarPortal.Commands;
 public record AdmitStudentCommand(
     string FirstName,
     string LastName,
-    string Email,
-    string InitialPassword,
+    // Required in a university. In a school (K-12) both are optional: pupils sign in with their student ID and a sign-in slip.
+    string? Email,
+    string? InitialPassword,
     string? PhoneNumber,
     string? NationalId,
     Guid ProgramId,
     DateOnly AdmissionDate,
     Guid? CurrentSemesterId = null) : IRequest<StudentSummaryDto>;
 
+[RequiresFeature(InstitutionFeature.AcademicStanding)]
 public record SetAcademicStandingCommand(
     Guid StudentId,
     AcademicStanding Standing,
@@ -52,6 +55,7 @@ public record CreateCourseCommand(
     int LabHours,
     bool HasLabFee) : IRequest<Guid>;
 
+[RequiresFeature(InstitutionFeature.Prerequisites)]
 public record ConfigureCoursePrerequisiteCommand(
     Guid CourseId,
     Guid PrerequisiteCourseId,
@@ -75,6 +79,7 @@ public record ReviewGradeChangeRequestCommand(
     bool Approved,
     string? ReviewerNotes) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.LetterGrades)]
 public record PublishSemesterGradesCommand(
     Guid SemesterId,
     Guid PublishedByUserId) : IRequest<int>;

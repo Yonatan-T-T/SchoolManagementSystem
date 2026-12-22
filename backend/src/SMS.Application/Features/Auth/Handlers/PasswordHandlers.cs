@@ -85,8 +85,9 @@ public class RequestPasswordResetCommandHandler : IRequestHandler<RequestPasswor
     public async Task<bool> Handle(RequestPasswordResetCommand request, CancellationToken ct)
     {
         string email = request.Email.Trim().ToLowerInvariant();
+        if (email.Length == 0) return true;
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive, ct);
-        if (user == null) return true;
+        if (user?.Email == null) return true; // accounts without an email are reset by the school office
 
         var now = DateTime.UtcNow;
         // Only the newest link works.
@@ -127,6 +128,67 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
         grant.User.UpdatePassword(_hasher.HashPassword(request.NewPassword));
         grant.User.RegisterSuccessfulLogin(grant.User.LastLoginAtUtc ?? now); // clears the failed-attempt counter and lockout
         foreach (var t in grant.User.RefreshTokens.Where(t => t.IsActive)) t.Revoke("Password reset");
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
+}
+
+public class CompleteFirstSignInCommandValidator : AbstractValidator<CompleteFirstSignInCommand>
+{
+    public CompleteFirstSignInCommandValidator()
+    {
+        RuleFor(x => x.Login).NotEmpty().MaximumLength(256);
+        RuleFor(x => x.OneTimePassword).NotEmpty().MaximumLength(64);
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(PasswordPolicy.MinLength)
+            .WithMessage($"Choose a password of at least {PasswordPolicy.MinLength} characters.").MaximumLength(128);
+    }
+}
+
+/// <summary>
+/// The first sign-in with a school sign-in slip: the one-time password is checked like a normal sign-in (same lockout), and the
+/// person's own password replaces it. No token is given here; they sign in with the new password next.
+/// </summary>
+public class CompleteFirstSignInCommandHandler : IRequestHandler<CompleteFirstSignInCommand, bool>
+{
+    private readonly ISMSDbContext _db;
+    private readonly IPasswordHasher _hasher;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
+
+    public CompleteFirstSignInCommandHandler(ISMSDbContext db, IPasswordHasher hasher, SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
+    {
+        _db = db;
+        _hasher = hasher;
+        _institution = institution;
+    }
+
+    public async Task<bool> Handle(CompleteFirstSignInCommand request, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var user = await SMS.Application.Features.Auth.SignInNames.FindUserAsync(_db, request.Login, ct);
+        if (user == null || !user.IsActive)
+        {
+            _hasher.HashPassword(request.OneTimePassword); // same time as a real check
+            throw new UnauthorizedAccessException(LoginCommandHandler.InvalidCredentialsMessage);
+        }
+        if (user.IsLockedOut(now))
+            throw new UnauthorizedAccessException("Account temporarily locked after repeated failed sign-ins. Try again later.");
+
+        string otp = SMS.Application.Features.Auth.SignInNames.NormalizeOneTimePassword(request.OneTimePassword);
+        if (!user.MustChangePassword || !_hasher.VerifyPassword(otp, user.PasswordHash))
+        {
+            user.RegisterFailedLogin(now, LoginCommandHandler.MaxFailedAttempts, LoginCommandHandler.LockoutDuration);
+            await _db.SaveChangesAsync(ct);
+            throw new UnauthorizedAccessException(LoginCommandHandler.InvalidCredentialsMessage);
+        }
+
+        var blocked = await SMS.Application.Features.Auth.PupilSignInRule.BlockedReasonAsync(_db, _institution, user, ct);
+        if (blocked != null) throw new UnauthorizedAccessException(blocked);
+        if (user.TemporaryPasswordExpired(now)) throw new UnauthorizedAccessException(LoginCommandHandler.ExpiredSlipMessage);
+        if (SMS.Application.Features.Auth.SignInNames.NormalizeOneTimePassword(request.NewPassword) == otp)
+            throw new SMS.Application.Common.Exceptions.ValidationException(new[] { new ValidationFailure(nameof(request.NewPassword), "Choose a password of your own, not the one on the slip.") });
+
+        user.UpdatePassword(_hasher.HashPassword(request.NewPassword)); // also clears the one-time flag
+        user.ClearFailedLogins();
         await _db.SaveChangesAsync(ct);
         return true;
     }

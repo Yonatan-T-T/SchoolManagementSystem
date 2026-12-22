@@ -7,10 +7,11 @@ public class AdmitStudentCommandValidator : AbstractValidator<AdmitStudentComman
 {
     public AdmitStudentCommandValidator()
     {
+        // Required in a university (checked by the handler, which knows the school type); optional for a K-12 pupil.
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("Email is required.")
-            .EmailAddress().WithMessage("A valid university email address is required.")
-            .MaximumLength(150);
+            .EmailAddress().WithMessage("Enter a valid email address.")
+            .MaximumLength(150)
+            .When(x => !string.IsNullOrWhiteSpace(x.Email));
 
         RuleFor(x => x.FirstName)
             .NotEmpty().WithMessage("First name is required.")
@@ -20,13 +21,13 @@ public class AdmitStudentCommandValidator : AbstractValidator<AdmitStudentComman
             .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(50);
 
-        RuleFor(x => x.InitialPassword)
-            .NotEmpty().WithMessage("Initial password is required.")
+        RuleFor(x => x.InitialPassword!)
             .MinimumLength(8).WithMessage("Initial password must be at least 8 characters long.")
             .Matches(@"[A-Z]").WithMessage("Password must contain at least one uppercase letter.")
             .Matches(@"[a-z]").WithMessage("Password must contain at least one lowercase letter.")
             .Matches(@"[0-9]").WithMessage("Password must contain at least one digit.")
-            .Matches(@"[!@#$%^&*(),.?\"":{}|<>]").WithMessage("Password must contain at least one special character.");
+            .Matches(@"[!@#$%^&*(),.?\"":{}|<>]").WithMessage("Password must contain at least one special character.")
+            .When(x => !string.IsNullOrEmpty(x.InitialPassword));
 
         RuleFor(x => x.ProgramId)
             .NotEmpty().WithMessage("Program selection is required.");

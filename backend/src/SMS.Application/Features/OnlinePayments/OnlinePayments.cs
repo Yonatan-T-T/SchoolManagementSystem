@@ -60,10 +60,11 @@ public class OnlinePaymentHandlers :
     private readonly ISMSDbContext _db;
     private readonly IPaymentGateway _gateway;
     private readonly INotifier _notifier;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
 
-    public OnlinePaymentHandlers(ISMSDbContext db, IPaymentGateway gateway, INotifier notifier)
+    public OnlinePaymentHandlers(ISMSDbContext db, IPaymentGateway gateway, INotifier notifier, SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
-        _db = db; _gateway = gateway; _notifier = notifier;
+        _db = db; _gateway = gateway; _notifier = notifier; _institution = institution;
     }
 
     private async Task<decimal> OutstandingAsync(Guid studentId, CancellationToken ct) =>
@@ -152,7 +153,8 @@ public class OnlinePaymentHandlers :
             account.CurrentBalance.Amount, $"Online payment via {s.Provider}. Ref: {providerRef}", null, payment.Id, null));
 
         await InvoiceAllocation.ApplyPaymentAsync(_db, student.Id, amount, ct);
-        await FinancialHoldRules.ReleaseIfClearedAsync(_db, student, account, ct);
+        bool school = _institution != null && (await _institution.GetAsync(ct)).Mode == SMS.Domain.Enums.InstitutionMode.K12;
+        await FinancialHoldRules.ReleaseIfClearedAsync(_db, student, account, ct, byOverdue: school);
         s.Succeed(providerRef, payment.Id);
         _notifier.Notify(student.UserId, "Payment received", $"We received {amount.Amount:N2} {amount.Currency} via {s.Provider}. Receipt {serial}.");
 
@@ -179,9 +181,19 @@ public static class FinancialHoldRules
 {
     public const decimal ClearanceThreshold = 100.00m;
 
-    public static async Task ReleaseIfClearedAsync(ISMSDbContext db, SMS.Domain.Entities.Students.Student student, FinancialAccount account, CancellationToken ct)
+    /// <param name="byOverdue">
+    /// A school (K-12) places holds on what is past due, not on the whole balance, so it lifts them the same way: a family that has paid
+    /// every overdue bill is cleared even while next month's bill is still open.
+    /// </param>
+    public static async Task ReleaseIfClearedAsync(ISMSDbContext db, SMS.Domain.Entities.Students.Student student, FinancialAccount account, CancellationToken ct, bool byOverdue = false)
     {
-        if (account.CurrentBalance.Amount > ClearanceThreshold || !student.HasActiveFinancialHold) return;
+        if (!student.HasActiveFinancialHold) return;
+        if (byOverdue)
+        {
+            var overdue = await SMS.Application.Features.SchoolFees.SchoolFeeRules.OverdueByStudentAsync(db, new[] { student.Id }, ct);
+            if (overdue.GetValueOrDefault(student.Id) > ClearanceThreshold) return;
+        }
+        else if (account.CurrentBalance.Amount > ClearanceThreshold) return;
         var holds = await db.FinancialHolds.Where(h => h.StudentId == student.Id && h.IsActive).ToListAsync(ct);
         foreach (var h in holds) h.AutoRelease(DateTime.UtcNow);
         student.SetFinancialHold(false);

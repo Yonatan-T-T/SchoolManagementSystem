@@ -11,7 +11,7 @@ using SMS.Domain.Enums;
 
 namespace SMS.Application.Features.Guardians;
 
-public record GuardianDto(Guid LinkId, Guid UserId, string FullName, string Email, string Relationship, DateTime LinkedAtUtc);
+public record GuardianDto(Guid LinkId, Guid UserId, string FullName, string? Email, string Relationship, DateTime LinkedAtUtc, string? PhoneSignIn = null);
 public record ChildDto(Guid StudentId, string StudentIdNumber, string FullName, string ProgramName, string Standing,
     decimal CumulativeGpa, bool HasHold, string Relationship);
 
@@ -120,7 +120,7 @@ public class GuardianHandlers :
         var rows = await _db.GuardianLinks.AsNoTracking().Where(l => l.StudentId == r.StudentId && l.IsActive).OrderBy(l => l.CreatedAtUtc).ToListAsync(ct);
         var ids = rows.Select(l => l.GuardianUserId).ToList();
         var users = await _db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, ct);
-        return rows.Select(l => new GuardianDto(l.Id, l.GuardianUserId, users[l.GuardianUserId].FullName, users[l.GuardianUserId].Email, l.Relationship, l.CreatedAtUtc)).ToList();
+        return rows.Select(l => new GuardianDto(l.Id, l.GuardianUserId, users[l.GuardianUserId].FullName, users[l.GuardianUserId].Email, l.Relationship, l.CreatedAtUtc, users[l.GuardianUserId].Username)).ToList();
     }
 
     public async Task<List<ChildDto>> Handle(GetChildrenQuery r, CancellationToken ct)

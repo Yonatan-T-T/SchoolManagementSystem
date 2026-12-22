@@ -50,7 +50,12 @@ public class ReportHandlers :
     };
 
     private readonly ISMSDbContext _db;
-    public ReportHandlers(ISMSDbContext db) => _db = db;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
+    public ReportHandlers(ISMSDbContext db, SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
+    {
+        _db = db;
+        _institution = institution;
+    }
 
     public Task<List<ReportInfoDto>> Handle(ListReportsQuery r, CancellationToken ct) => Task.FromResult(Catalog.ToList());
 
@@ -112,6 +117,23 @@ public class ReportHandlers :
             .Where(s => s.SemesterId == semesterId).OrderBy(s => s.Course.Code).ThenBy(s => s.SectionNumber).ToListAsync(ct);
         var grades = await _db.GradeRecords.AsNoTracking().Where(g => g.CourseSection.SemesterId == semesterId && g.ApprovedByRegistrarAtUtc != null)
             .Select(g => new { g.CourseSectionId, g.FinalLetterGrade, g.FinalScore, g.GradePoints }).ToListAsync(ct);
+        var settings = _institution == null ? null : await _institution.GetAsync(ct);
+        if (settings?.Mode == InstitutionMode.K12)
+        {
+            // A school has no letter grades: marks out of 100, a pass at the school's pass mark. Kindergarten descriptions have no mark.
+            var schoolRows = sections.Select(s =>
+            {
+                var g = grades.Where(x => x.CourseSectionId == s.Id).ToList();
+                int passed = g.Count(x => x.FinalScore >= settings.PromotionPassMark);
+                return new List<string> { s.Course.Code, s.SectionNumber, s.Instructor?.FullName ?? "TBA", g.Count.ToString(), passed.ToString(),
+                    g.Count == 0 ? "—" : $"{100.0 * passed / g.Count:0}%",
+                    g.Count == 0 ? "—" : N(g.Average(x => x.FinalScore)),
+                    g.Count == 0 ? "—" : N(g.Max(x => x.FinalScore)),
+                    g.Count == 0 ? "—" : N(g.Min(x => x.FinalScore)) };
+            }).ToList();
+            return new ReportTable(i.Key, "Marks by subject class", $"Approved marks for every subject class of the semester; a mark of {N(settings.PromotionPassMark)} or more is a pass.",
+                new() { "Subject", "Class", "Teacher", "Marked", "Passed", "Pass rate", "Average mark", "Highest", "Lowest" }, schoolRows);
+        }
         var data = sections.Select(s =>
         {
             var g = grades.Where(x => x.CourseSectionId == s.Id).ToList();

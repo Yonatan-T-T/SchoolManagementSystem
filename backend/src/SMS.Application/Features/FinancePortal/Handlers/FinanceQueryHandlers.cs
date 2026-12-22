@@ -98,7 +98,7 @@ public class FinanceQueryHandlers :
             targetDate,
             totalCollected,
             count,
-            "USD",
+            SMS.Domain.ValueObjects.Money.DefaultCurrency,
             breakdown,
             recentReceipts);
     }
@@ -175,7 +175,7 @@ public class FinanceQueryHandlers :
             bucket31_60,
             bucket61_90,
             bucketOver90,
-            "USD",
+            SMS.Domain.ValueObjects.Money.DefaultCurrency,
             overdueStudents.OrderByDescending(s => s.TotalBalance).ToList());
     }
 
@@ -184,6 +184,7 @@ public class FinanceQueryHandlers :
         var invoices = await _dbContext.StudentInvoices
             .AsNoTracking()
             .Where(i => i.Status != InvoiceStatus.Cancelled)
+            .Where(i => request.SemesterId == null || i.SemesterId == request.SemesterId)
             .ToListAsync(cancellationToken);
 
         decimal totalBilled = invoices.Sum(i => i.TotalTuition.Amount + i.TotalLabFees.Amount + i.TotalRegistrationFees.Amount + i.TotalLatePenalties.Amount);
@@ -200,7 +201,7 @@ public class FinanceQueryHandlers :
             totalWaived,
             outstanding,
             collectionRate,
-            "USD");
+            SMS.Domain.ValueObjects.Money.DefaultCurrency);
     }
 
     public async Task<LedgerStatementDto> Handle(GetStudentLedgerStatementQuery request, CancellationToken cancellationToken)

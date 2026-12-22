@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 using SMS.Domain.Enums;
 
@@ -66,16 +67,19 @@ public record PublishExamCommand(
     Guid FacultyUserId,
     Guid ExamId) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.LetterGrades)]
 public record UpdateStudentGradeCommand(
     Guid FacultyUserId,
     Guid GradeRecordId,
     decimal ContinuousScore,
     decimal ExamScore) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.LetterGrades)]
 public record SubmitSectionGradesCommand(
     Guid FacultyUserId,
     Guid CourseSectionId) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.LetterGrades)]
 public record RequestGradeChangeCommand(
     Guid FacultyUserId,
     Guid GradeRecordId,

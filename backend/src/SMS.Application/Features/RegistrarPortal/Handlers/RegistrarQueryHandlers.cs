@@ -37,7 +37,7 @@ public class RegistrarQueryHandlers :
                 s.StudentIdNumber.ToLower().Contains(term) ||
                 s.User.FirstName.ToLower().Contains(term) ||
                 s.User.LastName.ToLower().Contains(term) ||
-                s.User.Email.ToLower().Contains(term));
+                (s.User.Email != null && s.User.Email.Contains(term)));
         }
         return query;
     }

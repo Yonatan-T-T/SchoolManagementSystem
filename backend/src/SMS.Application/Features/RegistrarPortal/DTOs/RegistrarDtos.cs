@@ -7,7 +7,7 @@ public record StudentSummaryDto(
     Guid UserId,
     string StudentIdNumber,
     string FullName,
-    string Email,
+    string? Email,
     string ProgramName,
     string DepartmentName,
     AcademicStanding AcademicStanding,

@@ -47,7 +47,7 @@ public static class DocumentIssuer
             d => d.StudentId == studentId && d.Type == type && d.Payload == payload && !d.IsRevoked, ct);
         if (existing != null) return (existing.Code, existing.CreatedAtUtc);
 
-        string prefix = type == DocumentType.Transcript ? "TR" : "EL";
+        string prefix = type switch { DocumentType.Transcript => "TR", DocumentType.ReportCard => "RC", _ => "EL" };
         string code = $"{prefix}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6))}";
         var doc = new IssuedDocument(code, type, studentId, payload, signer.Sign(code + "|" + payload), issuedBy);
         db.IssuedDocuments.Add(doc);
@@ -84,7 +84,8 @@ public class DocumentHandlers :
 
         var facts = JsonSerializer.Deserialize<Dictionary<string, string>>(doc.Payload) ?? new();
         // Only what a verifier needs to confirm the paper: never the grades themselves.
-        var shown = facts.Where(kv => kv.Key is not ("studentId" or "studentNumber")).ToDictionary(kv => kv.Key, kv => kv.Value);
+        // (A report card's subject marks are part of its signed facts, so a changed mark gets a new code, but they are not shown.)
+        var shown = facts.Where(kv => kv.Key is not ("studentId" or "studentNumber" or "marks")).ToDictionary(kv => kv.Key, kv => kv.Value);
         string holder = facts.GetValueOrDefault("name", "");
         string program = facts.GetValueOrDefault("program", "");
         return new DocumentVerificationDto(true, !doc.IsRevoked, doc.IsRevoked, doc.Type.ToString(), holder, program, doc.CreatedAtUtc, shown,

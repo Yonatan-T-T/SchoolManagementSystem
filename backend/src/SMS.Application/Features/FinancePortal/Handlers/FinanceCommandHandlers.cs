@@ -24,12 +24,21 @@ public class FinanceCommandHandlers :
 {
     private readonly ISMSDbContext _dbContext;
     private readonly SMS.Application.Features.Notifications.INotifier _notifier;
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
 
-    public FinanceCommandHandlers(ISMSDbContext dbContext, SMS.Application.Features.Notifications.INotifier notifier)
+    public FinanceCommandHandlers(
+        ISMSDbContext dbContext,
+        SMS.Application.Features.Notifications.INotifier notifier,
+        SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
         _notifier = notifier;
+        _institution = institution;
     }
+
+    /// <summary>A school (K-12) bills monthly, so its holds follow what is past due rather than the whole balance.</summary>
+    private async Task<bool> IsSchoolAsync(CancellationToken ct) =>
+        _institution != null && (await _institution.GetAsync(ct)).Mode == InstitutionMode.K12;
 
     public async Task<Guid> Handle(ConfigureFeeStructureCommand request, CancellationToken cancellationToken)
     {
@@ -323,6 +332,10 @@ public class FinanceCommandHandlers :
         // Credit financial account with waiver
         finAccount.ApplyCredit(waiverAmount);
 
+        // ... and take it off the open invoices, so their status and the revenue report's "waived" figure include it.
+        await SMS.Application.Features.SchoolFees.SchoolFeeRules.ApplyWaiverToInvoicesAsync(
+            _dbContext, student.Id, request.SemesterId, request.InvoiceId, waiverAmount, request.Reason, cancellationToken);
+
         string refNumber = "WAV-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var ledgerEntry = new FinancialLedgerEntry(
             finAccount.Id,
@@ -381,6 +394,9 @@ public class FinanceCommandHandlers :
     {
         var threshold = new Money(request.ThresholdAmount, request.Currency);
 
+        if (await IsSchoolAsync(cancellationToken))
+            return await PlaceSchoolHoldsAsync(threshold, cancellationToken);
+
         var overdueAccounts = await _dbContext.FinancialAccounts
             .Include(fa => fa.Student)
             .Where(fa => fa.CurrentBalance.Amount > threshold.Amount && !fa.Student.HasActiveFinancialHold)
@@ -403,6 +419,28 @@ public class FinanceCommandHandlers :
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         return holdsPlaced;
+    }
+
+    /// <summary>
+    /// K-12: a hold for fees past their due date, never for a bill that is not due yet. What the hold blocks is the school's choice
+    /// (by default nothing; the report card if the school turns that on).
+    /// </summary>
+    private async Task<int> PlaceSchoolHoldsAsync(Money threshold, CancellationToken cancellationToken)
+    {
+        var overdue = await SMS.Application.Features.SchoolFees.SchoolFeeRules.OverdueByStudentAsync(_dbContext, null, cancellationToken);
+        var owing = overdue.Where(kv => kv.Value > threshold.Amount).Select(kv => kv.Key).ToList();
+        var students = await _dbContext.Students.Where(s => owing.Contains(s.Id) && !s.HasActiveFinancialHold).ToListAsync(cancellationToken);
+
+        foreach (var student in students)
+        {
+            var amount = new Money(overdue[student.Id], threshold.Currency);
+            _dbContext.FinancialHolds.Add(new FinancialHold(
+                student.Id, $"Automated Financial Hold: School fees of {amount} are past due.", amount, threshold, placedBySystem: true));
+            student.SetFinancialHold(true);
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return students.Count;
     }
 
     public async Task<Guid> Handle(ConfigureInstallmentPlanCommand request, CancellationToken cancellationToken)
@@ -440,6 +478,7 @@ public class FinanceCommandHandlers :
         return sponsor.Id;
     }
 
-    private Task CheckAndAutoReleaseFinancialHold(Student student, FinancialAccount finAccount, CancellationToken cancellationToken) =>
-        SMS.Application.Features.OnlinePayments.FinancialHoldRules.ReleaseIfClearedAsync(_dbContext, student, finAccount, cancellationToken);
+    private async Task CheckAndAutoReleaseFinancialHold(Student student, FinancialAccount finAccount, CancellationToken cancellationToken) =>
+        await SMS.Application.Features.OnlinePayments.FinancialHoldRules.ReleaseIfClearedAsync(
+            _dbContext, student, finAccount, cancellationToken, byOverdue: await IsSchoolAsync(cancellationToken));
 }

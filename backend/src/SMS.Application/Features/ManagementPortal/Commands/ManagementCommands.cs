@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using MediatR;
 
 namespace SMS.Application.Features.ManagementPortal.Commands;
@@ -19,6 +20,7 @@ public record AssignInstructorToSectionCommand(
     Guid InstructorUserId,
     Guid AssignedByUserId) : IRequest<bool>;
 
+[RequiresFeature(InstitutionFeature.CreditOverload)]
 public record ApproveCourseOverloadCommand(
     Guid StudentId,
     Guid SemesterId,

@@ -28,8 +28,15 @@ public class RegistrarCommandHandlers :
 
     private readonly SMS.Application.Features.Notifications.INotifier _notifier;
 
-    public RegistrarCommandHandlers(ISMSDbContext dbContext, IPasswordHasher passwordHasher, SMS.Application.Features.Notifications.INotifier notifier)
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
+
+    public RegistrarCommandHandlers(
+        ISMSDbContext dbContext,
+        IPasswordHasher passwordHasher,
+        SMS.Application.Features.Notifications.INotifier notifier,
+        SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
+        _institution = institution;
         _notifier = notifier;
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
@@ -37,10 +44,16 @@ public class RegistrarCommandHandlers :
 
     public async Task<StudentSummaryDto> Handle(AdmitStudentCommand request, CancellationToken cancellationToken)
     {
-        string email = request.Email.Trim().ToLowerInvariant();
+        string? email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim().ToLowerInvariant();
+        bool school = _institution != null && (await _institution.GetAsync(cancellationToken)).Mode == InstitutionMode.K12;
+        if (!school && (email == null || string.IsNullOrEmpty(request.InitialPassword)))
+            throw new SMS.Application.Common.Exceptions.ValidationException(new[]
+            {
+                new FluentValidation.Results.ValidationFailure(email == null ? nameof(request.Email) : nameof(request.InitialPassword),
+                    email == null ? "Email is required." : "Initial password is required."),
+            });
 
-        bool exists = await _dbContext.Users.AnyAsync(u => u.Email == email, cancellationToken);
-        if (exists)
+        if (email != null && await _dbContext.Users.AnyAsync(u => u.Email == email, cancellationToken))
             throw new InvalidOperationException($"A user with email '{email}' already exists.");
 
         var program = await _dbContext.Programs
@@ -50,7 +63,10 @@ public class RegistrarCommandHandlers :
         if (program == null)
             throw new KeyNotFoundException("Degree program not found.");
 
-        string passwordHash = _passwordHasher.HashPassword(request.InitialPassword);
+        // A pupil admitted without a password gets one that nobody knows; the school prints a sign-in slip when they need one.
+        string passwordHash = _passwordHasher.HashPassword(string.IsNullOrEmpty(request.InitialPassword)
+            ? Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48))
+            : request.InitialPassword);
         var user = new User(email, passwordHash, request.FirstName, request.LastName, request.PhoneNumber, request.NationalId);
         _dbContext.Users.Add(user);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -258,6 +274,15 @@ public class RegistrarCommandHandlers :
         if (request.Approved)
         {
             gcr.Approve(request.ReviewerUserId, request.ReviewerNotes);
+            if (gcr.ProposedMarksJson != null)
+            {
+                // K-12: the proposed assessment marks replace the old ones. Schools have no GPA or standing to recompute; an approved
+                // semester result (average and ranks) follows the corrected mark.
+                await SMS.Application.Features.SchoolResults.SchoolMarkRules.ApplyMarkChangeAsync(_dbContext, gcr.GradeRecord, gcr.ProposedMarksJson, request.ReviewerUserId, cancellationToken);
+                _notifier.Notify(gcr.TeacherId, "Mark change approved", $"Your mark change ({gcr.OldGrade} to {gcr.NewGrade}) was approved.");
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return true;
+            }
             // Apply exactly what the teacher proposed. (Requests filed before the split was stored fall back to a 40/60 split.)
             decimal continuousScore = gcr.NewContinuousScore + gcr.NewExamScore > 0 ? gcr.NewContinuousScore : Math.Round(gcr.NewScore * 0.4m, 2);
             decimal examScore = gcr.NewContinuousScore + gcr.NewExamScore > 0 ? gcr.NewExamScore : Math.Round(gcr.NewScore - continuousScore, 2);

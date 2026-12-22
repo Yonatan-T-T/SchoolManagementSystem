@@ -14,9 +14,12 @@ public class ManagementQueryHandlers :
 {
     private readonly ISMSDbContext _dbContext;
 
-    public ManagementQueryHandlers(ISMSDbContext dbContext)
+    private readonly SMS.Application.Common.Institution.IInstitutionSettingsProvider? _institution;
+
+    public ManagementQueryHandlers(ISMSDbContext dbContext, SMS.Application.Common.Institution.IInstitutionSettingsProvider? institution = null)
     {
         _dbContext = dbContext;
+        _institution = institution;
     }
 
     public async Task<ExecutiveDashboardDto> Handle(GetExecutiveDashboardQuery request, CancellationToken cancellationToken)
@@ -45,8 +48,15 @@ public class ManagementQueryHandlers :
             .Where(gr => gr.IsLocked)
             .ToListAsync(cancellationToken);
 
+        // A university passes a course with any letter above F. A school has no letters: a subject mark passes at the pass mark.
+        var settings = _institution == null ? null : await _institution.GetAsync(cancellationToken);
+        bool school = settings?.Mode == InstitutionMode.K12;
+        decimal passMark = settings?.PromotionPassMark ?? 50m;
+        bool Passed(SMS.Domain.Entities.Coursework.GradeRecord g) => school ? g.FinalScore >= passMark : g.GradePoints > 0m;
+        bool High(SMS.Domain.Entities.Coursework.GradeRecord g) => school ? g.FinalScore >= 85m : g.FinalLetterGrade == "A" || g.FinalLetterGrade == "A+";
+
         int totalRecordedGrades = allGrades.Count;
-        int passingGrades = allGrades.Count(g => g.GradePoints > 0m);
+        int passingGrades = allGrades.Count(Passed);
         decimal overallPassRate = totalRecordedGrades > 0 ? Math.Round(((decimal)passingGrades / totalRecordedGrades) * 100m, 2) : 100.00m;
 
         // Department performance
@@ -75,7 +85,7 @@ public class ManagementQueryHandlers :
             decimal avgGpa = deptStudents.Count > 0 ? Math.Round(deptStudents.Average(s => s.CumulativeGpa), 2) : 0.00m;
 
             var deptGrades = allGrades.Where(g => courseIds.Contains(g.CourseSection.CourseId)).ToList();
-            int deptPassing = deptGrades.Count(g => g.GradePoints > 0m);
+            int deptPassing = deptGrades.Count(Passed);
             decimal deptPassRate = deptGrades.Count > 0 ? Math.Round(((decimal)deptPassing / deptGrades.Count) * 100m, 2) : 100.00m;
 
             deptPerformanceList.Add(new DepartmentPerformanceDto(
@@ -98,8 +108,8 @@ public class ManagementQueryHandlers :
             if (grp.Count() < 5) continue; // Minimum sample size for statistical relevance
 
             int count = grp.Count();
-            int failures = grp.Count(g => g.GradePoints == 0m || g.FinalLetterGrade == "F");
-            int highGrades = grp.Count(g => g.FinalLetterGrade == "A" || g.FinalLetterGrade == "A+");
+            int failures = grp.Count(g => !Passed(g));
+            int highGrades = grp.Count(High);
 
             decimal failureRate = Math.Round(((decimal)failures / count) * 100m, 2);
             decimal highGradeRate = Math.Round(((decimal)highGrades / count) * 100m, 2);
@@ -196,6 +206,9 @@ public class ManagementQueryHandlers :
 
         var profiles = await query.ToListAsync(cancellationToken);
         var workloadList = new List<FacultyWorkloadDto>();
+        // K-12: subject classes exist in both semesters, so the load is the current semester's (otherwise it doubles).
+        Guid? schoolSemester = _institution == null ? null
+            : await SMS.Application.Features.Classes.ClassRules.SchoolListingSemesterAsync(_dbContext, _institution, cancellationToken);
 
         foreach (var fp in profiles)
         {
@@ -203,6 +216,7 @@ public class ManagementQueryHandlers :
                 .AsNoTracking()
                 .Include(cs => cs.Course)
                 .Where(cs => cs.InstructorId == fp.UserId)
+                .Where(cs => schoolSemester == null || cs.SemesterId == schoolSemester)
                 .ToListAsync(cancellationToken);
 
             int assignedCredits = sections.Sum(cs => cs.Course.Credits);
