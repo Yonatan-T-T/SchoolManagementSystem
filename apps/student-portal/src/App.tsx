@@ -40,6 +40,8 @@ import {
   useLogoutMutation,
   useUploadDepositSlipMutation,
   getApiErrorMessage,
+  useInstitution,
+  usePupilClass,
 } from "@sms/api-client";
 
 import {
@@ -70,6 +72,8 @@ import { EvaluationsCard } from "./pages/EvaluationsCard";
 import { EnrollmentLetterCard } from "./pages/EnrollmentLetterCard";
 import { VerifyPage } from "./pages/VerifyPage";
 import { GuardianPortal } from "./pages/GuardianPortal";
+import { PupilClassCard } from "./components/PupilClassCard";
+import { ReportCardsCard } from "./components/ReportCardsCard";
 
 type TabId = "dashboard" | "registration" | "billing" | "lms" | "exams" | "grades" | "messages";
 
@@ -112,9 +116,20 @@ export function StudentPortalApp() {
   const [bankRef, setBankRef] = useState("");
   const [depositFile, setDepositFile] = useState<File | null>(null);
 
+  // University or K-12: a K-12 school has no self-registration, GPA, degree audit, advising or course evaluations.
+  const institution = useInstitution();
+  const isK12 = institution.isK12;
+  const canRegister = institution.has("CourseRegistration");
+  const pupilClass = usePupilClass(undefined, institution.has("Classes"));
+  const tabs = useMemo(
+    () => TABS.filter((t) => t.id !== "registration" || canRegister).map((t) => (t.id === "billing" && isK12 ? { ...t, label: "School fees" } : t)),
+    [canRegister, isK12]
+  );
+  const mobileNavItems = useMemo(() => MOBILE_NAV_ITEMS.filter((t) => t.id !== "registration" || canRegister), [canRegister]);
+
   // Everything below comes from the API; nothing is seeded locally.
   const dashboardQ = useStudentDashboard();
-  const sectionsQ = useAvailableSections();
+  const sectionsQ = useAvailableSections(undefined, undefined, canRegister);
   const enrollmentsQ = useStudentEnrollments();
   const invoicesQ = useStudentInvoices();
   const paymentsQ = useStudentPayments();
@@ -266,9 +281,9 @@ export function StudentPortalApp() {
 
   return (
     <AppShell
-      brand="Student Portal"
-      brandSub={student.studentIdNumber}
-      items={TABS}
+      brand={`${institution.words.student} Portal`}
+      brandSub={institution.schoolName || student.studentIdNumber}
+      items={tabs}
       activeId={activeTab}
       onSelect={(id) => setActiveTab(id as TabId)}
       user={{ name: student.fullName, detail: student.studentIdNumber }}
@@ -277,7 +292,9 @@ export function StudentPortalApp() {
       onSignOut={signOut}
       reserveBottomBar
       welcomeKey={`student-${user?.userId ?? ""}`}
-      welcomeText="First time here? The guide shows how to register for courses, pay fees, submit work and take exams."
+      welcomeText={isK12
+        ? "First time here? The guide shows how to see your subjects, submit work, take exams and check fees."
+        : "First time here? The guide shows how to register for courses, pay fees, submit work and take exams."}
       headerActions={
         <>
           <button
@@ -297,12 +314,17 @@ export function StudentPortalApp() {
         {student.hasActiveFinancialHold && (
           <FinancialHoldBanner
             outstandingAmount={student.outstandingBalance}
-            reason={student.financialHoldReason ?? "An outstanding balance is blocking registration, Add/Drop and official transcripts."}
+            reason={student.financialHoldReason ?? (isK12
+              ? "There is an outstanding balance on your account. Please settle it with the school office."
+              : "An outstanding balance is blocking registration, Add/Drop and official transcripts.")}
             onPayNow={() => setActiveTab("billing")}
           />
         )}
 
         {/* Page Renderers */}
+        {activeTab === "dashboard" && institution.has("Classes") && (
+          <div className="mb-6"><PupilClassCard status={pupilClass.data} loading={pupilClass.isLoading} /></div>
+        )}
         {activeTab === "dashboard" && (
           <DashboardPage
             student={student}
@@ -314,10 +336,11 @@ export function StudentPortalApp() {
             onNavigateToExams={() => setActiveTab("exams")}
             onNavigateToBilling={() => setActiveTab("billing")}
             onNavigateToCoursework={() => setActiveTab("lms")}
+            isK12={isK12}
           />
         )}
 
-        {activeTab === "registration" && (
+        {activeTab === "registration" && canRegister && (
           <CourseRegistrationPage
             student={student}
             enrolledSections={enrolledSections}
@@ -336,6 +359,7 @@ export function StudentPortalApp() {
             student={student}
             invoices={invoices}
             payments={payments}
+            isK12={isK12}
             onOpenDepositModal={() => setIsDepositModalOpen(true)}
           />
           </div>
@@ -350,18 +374,19 @@ export function StudentPortalApp() {
         {activeTab === "grades" && (
           <div className="space-y-6">
             <DisciplineCard />
-            <EvaluationsCard />
-            <AdvisorCard />
-            <DegreeAuditCard />
-            <TransferCreditCard />
+            {institution.has("CourseEvaluations") && <EvaluationsCard />}
+            {institution.has("Advising") && <AdvisorCard />}
+            {institution.has("DegreeAudit") && <DegreeAuditCard />}
+            {institution.has("TransferCredit") && <TransferCreditCard />}
             <EnrollmentLetterCard />
             <FamilyAccessCard />
-            <GradesTranscriptPage student={student} grades={grades} />
+            {institution.has("ReportCards") && <ReportCardsCard />}
+            <GradesTranscriptPage student={student} grades={grades} isK12={isK12} />
           </div>
         )}
       {/* Fixed Mobile Bottom Navigation Bar (< lg screens) */}
       <MobileBottomNav
-        items={MOBILE_NAV_ITEMS}
+        items={mobileNavItems}
         activeId={activeTab}
         onChange={(id) => setActiveTab(id as TabId)}
       />
@@ -370,7 +395,7 @@ export function StudentPortalApp() {
       <GlobalSearchDialog
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
-        commands={searchCommands}
+        commands={searchCommands.filter((c) => c.id !== "cmd-reg" || canRegister)}
       />
 
       <HelpGuide open={helpOpen} onClose={() => setHelpOpen(false)} groups={STUDENT_GUIDE} activeGroupId={activeTab} />
@@ -395,7 +420,7 @@ export function StudentPortalApp() {
       >
         <div className="space-y-4">
           <Input
-            label="Payment Amount (USD)"
+            label="Payment Amount (ETB)"
             inputMode="decimal"
             value={depositAmount}
             onChange={(e) => setDepositAmount(e.target.value)}

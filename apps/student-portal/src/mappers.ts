@@ -72,7 +72,7 @@ export function toInvoice(i: StudentInvoiceDto): Invoice {
   return {
     id: i.invoiceId,
     number: i.invoiceNumber,
-    semester: i.semesterName,
+    semester: i.periodLabel ?? i.semesterName,
     dueDate: i.dueDateUtc.slice(0, 10),
     status,
     tuition: i.totalAmount - fees,
@@ -80,12 +80,14 @@ export function toInvoice(i: StudentInvoiceDto): Invoice {
     total: i.totalAmount,
     paid: i.paidAmount,
     balance: i.balanceRemaining,
+    isMonthly: !!i.billingMonth,
+    items: i.items.map((it) => ({ id: it.lineItemId, description: it.description, amount: it.amount, kind: it.feeCategory })),
   };
 }
 
 export function toStudentProfile(
   dashboard: StudentDashboardDto | undefined,
-  user: { email: string; fullName: string; studentId?: string; studentIdNumber?: string } | null
+  user: { email?: string; fullName: string; studentId?: string; studentIdNumber?: string } | null
 ): StudentProfile {
   return {
     id: dashboard?.studentId ?? user?.studentId ?? "",

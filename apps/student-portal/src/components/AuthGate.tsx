@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useAuth, type RoleName } from "@sms/auth";
-import { useLoginMutation, useForgotPasswordMutation, useResetPasswordMutation, getApiErrorMessage } from "@sms/api-client";
+import { useLoginMutation, useFirstSignInMutation, useForgotPasswordMutation, useResetPasswordMutation, getApiErrorMessage } from "@sms/api-client";
 import { ApplyPage } from "./ApplyPage";
-import { LoginForm, type LoginFormValues, Button, Input } from "@sms/ui";
+import { LoginForm, FirstSignInForm, type LoginFormValues, Button, Input } from "@sms/ui";
 
 interface AuthGateProps {
   title: string;
@@ -25,6 +25,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  // Signed in with the one-time password from a school sign-in slip: the person chooses their own password next.
+  const [firstSignIn, setFirstSignIn] = useState<{ login: string; oneTimePassword: string } | null>(null);
+  const firstSignInMutation = useFirstSignInMutation();
+  const [loginNotice, setLoginNotice] = useState<string | null>(null);
+  const [initialLogin, setInitialLogin] = useState<string | undefined>(undefined);
 
   const backToLogin = () => {
     // Drop the one-time token from the address bar once it has been used or abandoned.
@@ -37,6 +42,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
     setError(null);
     try {
       const res = await loginMutation.mutateAsync(values);
+      if (res.requiresPasswordChange) {
+        setFirstSignIn({ login: values.email, oneTimePassword: values.password });
+        return;
+      }
       if (res.requiresMfa) {
         setRequiresMfa(true);
         return;
@@ -44,7 +53,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
       login(
         {
           userId: res.user.id,
-          email: res.user.email,
+          email: res.user.email ?? undefined,
           firstName: res.user.firstName,
           lastName: res.user.lastName,
           fullName: res.user.fullName || `${res.user.firstName} ${res.user.lastName}`,
@@ -100,7 +109,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
           {notice && <p className="text-sm text-emerald-700 dark:text-emerald-400">{notice}</p>}
           {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
           {mode === "forgot" ? (
-            <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <>
+              <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No email? Pupils and parents who sign in with a student ID or phone number: ask the school office for a new sign-in slip.
+              </p>
+            </>
           ) : (
             <Input label="New password (min. 12 characters)" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
           )}
@@ -115,6 +129,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
     );
   }
 
+  if (!user && firstSignIn) {
+    return (
+      <FirstSignInForm
+        error={error}
+        busy={firstSignInMutation.isPending}
+        onCancel={() => { setFirstSignIn(null); setError(null); }}
+        onSubmit={async (newPassword) => {
+          setError(null);
+          try {
+            const r = await firstSignInMutation.mutateAsync({ ...firstSignIn, newPassword });
+            setInitialLogin(firstSignIn.login);
+            setLoginNotice(r.message);
+            setFirstSignIn(null);
+          } catch (err) {
+            setError(getApiErrorMessage(err, "Your password could not be saved."));
+          }
+        }}
+      />
+    );
+  }
+
   if (!user) {
     return (
       <div>
@@ -124,6 +159,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ title, subtitle, allowedRole
         subtitle={subtitle}
         onSubmit={handleSubmit}
         error={error}
+        notice={loginNotice}
+        initialLogin={initialLogin}
+        key={initialLogin ?? ""}
         requiresMfa={requiresMfa}
         busy={loginMutation.isPending}
         onCancelMfa={() => {

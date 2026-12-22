@@ -17,15 +17,23 @@ import {
   type AttendanceStatus,
   getApiErrorMessage,
   type StudentGradeEntryDto,
+  useInstitution,
 } from "@sms/api-client";
 import { DataTable, Metric, dateOnly } from "../components/bits";
 import { TeacherCoursework } from "./TeacherCoursework";
+import { HomeroomRegister } from "./HomeroomRegister";
+import { SchoolMarksheet } from "./SchoolMarksheet";
+import { HomeroomResults } from "./SchoolResultsPanels";
 
 export const TeacherWorkspacePage: React.FC<{ facultyUserId: string }> = ({ facultyUserId }) => {
   const { toast } = useToast();
+  const institution = useInstitution();
   const dash = useFacultyDashboard(facultyUserId);
   const [sectionId, setSectionId] = useState<string>();
-  const gradebook = useSectionGradebook(facultyUserId, sectionId);
+  // A school enters marks per assessment (SchoolMarksheet); the 40/60 gradebook is the university's.
+  const letterGrades = institution.has("LetterGrades");
+  const schoolMarks = institution.has("ReportCards");
+  const gradebook = useSectionGradebook(facultyUserId, letterGrades ? sectionId : undefined);
   const leave = useFacultyLeaveRequests(facultyUserId);
   const applyLeave = useApplyForLeaveMutation(facultyUserId);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -90,7 +98,10 @@ export const TeacherWorkspacePage: React.FC<{ facultyUserId: string }> = ({ facu
         <Metric label="Department" value={<span className="text-base">{dash.data?.departmentName ?? "—"}</span>} />
       </div>
 
-      <Card title="My sections" subtitle="Pick a section to manage its gradebook and course content">
+      {institution.has("Classes") && <HomeroomRegister />}
+      {schoolMarks && <HomeroomResults />}
+
+      <Card title={schoolMarks ? "My subject classes" : "My sections"} subtitle={schoolMarks ? "Pick a subject class to enter its marks, take attendance and manage its content" : "Pick a section to manage its gradebook and course content"}>
         <DataTable
           loading={dash.isLoading}
           error={dash.isError}
@@ -114,7 +125,9 @@ export const TeacherWorkspacePage: React.FC<{ facultyUserId: string }> = ({ facu
         />
       </Card>
 
-      {sectionId && (
+      {sectionId && schoolMarks && <SchoolMarksheet sectionId={sectionId} />}
+
+      {sectionId && letterGrades && (
         <Card
           title={`Gradebook — ${active?.courseCode ?? ""}-${active?.sectionNumber ?? ""}`}
           subtitle={locked ? "Grades were submitted to the registrar and are locked. Use a change request." : "Edit scores, then submit to the registrar when final."}
@@ -181,7 +194,7 @@ export const TeacherWorkspacePage: React.FC<{ facultyUserId: string }> = ({ facu
       {sectionId && (
         <Card
           title="Attendance"
-          subtitle={sheet.data && !sheet.data.isScheduledDay ? "This section does not normally meet on the chosen day." : "Mark each student, then save. Absences notify the student."}
+          subtitle={sheet.data && !sheet.data.isScheduledDay ? "This section does not normally meet on the chosen day." : institution.isK12 ? "Mark each pupil, then save. Absences notify the pupil and their guardians." : "Mark each student, then save. Absences notify the student."}
           action={
             <div className="flex items-center gap-2">
               <input type="date" max={new Date().toISOString().slice(0, 10)} value={attDate} onChange={(e) => { setAttDate(e.target.value); setAttMarks({}); }} className="rounded border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-sm" />
@@ -286,7 +299,7 @@ export const TeacherWorkspacePage: React.FC<{ facultyUserId: string }> = ({ facu
             <Button
               variant="primary" size="sm" isLoading={applyLeave.isPending}
               disabled={!leaveFrom || !leaveTo || leaveTo < leaveFrom || leaveReason.trim().length < 5}
-              onClick={() => run(async () => { await applyLeave.mutateAsync({ leaveType, startDate: leaveFrom, endDate: leaveTo, reason: leaveReason.trim() }); setLeaveOpen(false); setLeaveFrom(""); setLeaveTo(""); setLeaveReason(""); }, "Leave request sent to your department chair.")}
+              onClick={() => run(async () => { await applyLeave.mutateAsync({ leaveType, startDate: leaveFrom, endDate: leaveTo, reason: leaveReason.trim() }); setLeaveOpen(false); setLeaveFrom(""); setLeaveTo(""); setLeaveReason(""); }, `Leave request sent to your ${institution.isK12 ? "vice principal" : "department chair"}.`)}
             >Submit</Button>
           </>
         }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, Badge, Button, ResponsiveDataView } from "@sms/ui";
+import { Card, Badge, Button, ResponsiveDataView, formatMoney } from "@sms/ui";
 import {
   BookOpen,
   ShieldCheck,
@@ -23,6 +23,8 @@ interface DashboardPageProps {
   onNavigateToExams: () => void;
   onNavigateToBilling: () => void;
   onNavigateToCoursework: () => void;
+  /** K-12 school: no GPA, credits, standing or self-registration; pupils take their class's subjects. */
+  isK12?: boolean;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -35,6 +37,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onNavigateToExams,
   onNavigateToBilling,
   onNavigateToCoursework,
+  isK12 = false,
 }) => {
   const totalEnrolledCredits = enrolledSections.reduce(
     (acc, curr) => acc + curr.credits,
@@ -74,20 +77,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               Welcome back, {student.fullName}
             </h1>
             <p className="text-xs sm:text-sm text-primary-200/90 max-w-xl">
-              {student.programName} &bull; {student.departmentName}. Academic standing: {standingLabel}.{" "}
-              {totalEnrolledCredits} registered credit hours this term.
+              {isK12 ? (
+                <>{student.programName} &bull; {enrolledSections.length} subjects this semester.</>
+              ) : (
+                <>
+                  {student.programName} &bull; {student.departmentName}. Academic standing: {standingLabel}.{" "}
+                  {totalEnrolledCredits} registered credit hours this term.
+                </>
+              )}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onNavigateToRegistration}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur"
-            >
-              <PlusCircle className="mr-1.5 h-4 w-4" /> Add / Drop Courses
-            </Button>
+            {!isK12 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onNavigateToRegistration}
+                className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur"
+              >
+                <PlusCircle className="mr-1.5 h-4 w-4" /> Add / Drop Courses
+              </Button>
+            )}
             <Button
               variant="primary"
               size="sm"
@@ -105,8 +116,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       </div>
 
       {/* Bento Grid: Progress Ring + Academic Standing + Balances + Upcoming */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Bento 1: CGPA Progress Ring */}
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${isK12 ? "" : "lg:grid-cols-4"} gap-5`}>
+        {/* Bento 1: CGPA Progress Ring (university only) */}
+        {!isK12 && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -157,7 +169,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
 
-        {/* Bento 2: Degree Credits Meter */}
+        )}
+
+        {/* Bento 2: Degree Credits Meter (university only) */}
+        {!isK12 && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -187,12 +202,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {120 - student.totalCreditsEarned} credits remaining to graduate
           </p>
         </div>
+        )}
 
         {/* Bento 3: Academic Standing */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Clearance & Standing
+              {isK12 ? "Clearance" : "Clearance & Standing"}
             </span>
             <ShieldCheck className="h-5 w-5 text-sky-600 dark:text-sky-400" />
           </div>
@@ -202,7 +218,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <CheckCircle2 className={`h-6 w-6 flex-shrink-0 ${inGoodStanding && !restricted ? "text-emerald-700 dark:text-emerald-400" : "text-amber-500"}`} />
               <div>
                 <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                  {standingLabel}
+                  {isK12 ? (restricted ? "Needs attention" : "All clear") : standingLabel}
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {student.hasActiveAcademicHold
@@ -229,14 +245,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Tuition Balance
+              {isK12 ? "Fee balance" : "Tuition Balance"}
             </span>
             <CreditCard className="h-5 w-5 text-amber-500" />
           </div>
 
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tabular-nums">
-              ${currentInvoice?.balance?.toFixed(2) ?? "0.00"}
+              {formatMoney(currentInvoice?.balance)}
             </span>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Due Date:{" "}
@@ -268,23 +284,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         {/* Enrolled Courses Responsive Table */}
         <div className="lg:col-span-2 space-y-6">
           <Card
-            title="Enrolled Courses"
-            subtitle={`${enrolledSections.length} sections • ${totalEnrolledCredits} total credit hours`}
+            title={isK12 ? "This semester's subjects" : "Enrolled Courses"}
+            subtitle={isK12 ? `${enrolledSections.length} subjects` : `${enrolledSections.length} sections • ${totalEnrolledCredits} total credit hours`}
             action={
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onNavigateToRegistration}
-              >
-                <PlusCircle className="mr-1.5 h-4 w-4" /> Add / Drop
-              </Button>
+              isK12 ? undefined : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onNavigateToRegistration}
+                >
+                  <PlusCircle className="mr-1.5 h-4 w-4" /> Add / Drop
+                </Button>
+              )
             }
           >
             <ResponsiveDataView
               data={enrolledSections as unknown as Record<string, unknown>[]}
               columns={[
                 {
-                  header: "Course Code",
+                  header: isK12 ? "Code" : "Course Code",
                   accessorKey: "courseCode",
                   cell: (row) => (
                     <div>
@@ -298,7 +316,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   ),
                 },
                 {
-                  header: "Course Title",
+                  header: isK12 ? "Subject" : "Course Title",
                   accessorKey: "courseTitle",
                   cell: (row) => (
                     <div>
@@ -321,13 +339,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     </span>
                   ),
                 },
-                {
-                  header: "Credits",
-                  accessorKey: "credits",
-                  cell: (row) => (
-                    <Badge variant="neutral">{String(row.credits)} Cr</Badge>
-                  ),
-                },
+                ...(isK12
+                  ? []
+                  : [
+                      {
+                        header: "Credits",
+                        accessorKey: "credits",
+                        cell: (row: Record<string, unknown>) => (
+                          <Badge variant="neutral">{String(row.credits)} Cr</Badge>
+                        ),
+                      },
+                    ]),
                 {
                   header: "Status",
                   cell: () => <Badge variant="success">Enrolled</Badge>,
