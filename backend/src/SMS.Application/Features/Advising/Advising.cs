@@ -1,3 +1,4 @@
+using SMS.Application.Common.Institution;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +19,20 @@ public record AdvisorInfoDto(Guid UserId, string FullName, string Email, string 
 public record StudentAdvisingDto(AdvisorInfoDto? Advisor, List<AdvisingNoteDto> Notes);
 public record AdvisorLookupDto(Guid UserId, string FullName, string Department, int AdviseeCount);
 
+[RequiresFeature(InstitutionFeature.Advising)]
 public record AssignAdvisorCommand(Guid StudentId, Guid? AdvisorUserId) : IRequest<Unit>;
 /// <summary>Assigns every student of a program who has no advisor yet. Returns how many were assigned.</summary>
+[RequiresFeature(InstitutionFeature.Advising)]
 public record AssignAdvisorToProgramCommand(Guid ProgramId, Guid AdvisorUserId) : IRequest<int>;
+[RequiresFeature(InstitutionFeature.Advising)]
 public record GetAdviseesQuery(Guid AdvisorUserId) : IRequest<List<AdviseeDto>>;
+[RequiresFeature(InstitutionFeature.Advising)]
 public record GetAdviseeDetailQuery(Guid AdvisorUserId, Guid StudentId) : IRequest<AdviseeDetailDto>;
+[RequiresFeature(InstitutionFeature.Advising)]
 public record AddAdvisingNoteCommand(Guid AdvisorUserId, Guid StudentId, string Text, bool VisibleToStudent) : IRequest<Guid>;
+[RequiresFeature(InstitutionFeature.Advising)]
 public record GetStudentAdvisingQuery(Guid StudentId) : IRequest<StudentAdvisingDto>;
+[RequiresFeature(InstitutionFeature.Advising)]
 public record ListAdvisorsQuery : IRequest<List<AdvisorLookupDto>>;
 
 public class AddAdvisingNoteValidator : AbstractValidator<AddAdvisingNoteCommand>
@@ -59,7 +67,7 @@ public class AdvisingHandlers :
     }
 
     private static AdviseeDto ToDto(Student s) =>
-        new(s.Id, s.StudentIdNumber, s.User.FullName, s.User.Email, s.Program.Code, s.CumulativeGpa, s.TotalCreditsEarned,
+        new(s.Id, s.StudentIdNumber, s.User.FullName, s.User.Email ?? "", s.Program.Code, s.CumulativeGpa, s.TotalCreditsEarned,
             s.AcademicStanding.ToString(), s.HasActiveFinancialHold || s.HasActiveAcademicHold);
 
     public async Task<Unit> Handle(AssignAdvisorCommand r, CancellationToken ct)
@@ -145,7 +153,7 @@ public class AdvisingHandlers :
         if (s.AdvisorUserId is Guid aid)
         {
             var f = await _db.FacultyProfiles.AsNoTracking().Include(x => x.User).FirstOrDefaultAsync(x => x.UserId == aid, ct);
-            if (f != null) advisor = new AdvisorInfoDto(f.UserId, f.User.FullName, f.User.Email, f.Title, f.OfficeLocation);
+            if (f != null) advisor = new AdvisorInfoDto(f.UserId, f.User.FullName, f.User.Email ?? "", f.Title, f.OfficeLocation);
         }
         return new StudentAdvisingDto(advisor, await Notes(s.Id, true, ct));
     }

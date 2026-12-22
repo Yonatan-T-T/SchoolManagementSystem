@@ -4,6 +4,7 @@ using SMS.Domain.Entities.Coursework;
 using SMS.Domain.Entities.Exams;
 using SMS.Domain.Entities.Faculty;
 using SMS.Domain.Entities.Finance;
+using SMS.Domain.Entities.Institution;
 using SMS.Domain.Entities.Security;
 using SMS.Domain.Entities.Students;
 
@@ -19,6 +20,7 @@ public interface ISMSDbContext
     DbSet<PasswordResetToken> PasswordResetTokens { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+    DbSet<InstitutionSettings> InstitutionSettings { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Program> Programs { get; }
@@ -28,6 +30,15 @@ public interface ISMSDbContext
     DbSet<CoursePrerequisite> CoursePrerequisites { get; }
     DbSet<CourseSection> CourseSections { get; }
     DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<GradeSubject> GradeSubjects { get; }
+    DbSet<ClassGroup> ClassGroups { get; }
+    DbSet<ClassGroupMember> ClassGroupMembers { get; }
+    DbSet<DailyAttendanceRecord> DailyAttendanceRecords { get; }
+    DbSet<AssessmentComponent> AssessmentComponents { get; }
+    DbSet<AssessmentScore> AssessmentScores { get; }
+    DbSet<ResultSheet> ResultSheets { get; }
+    DbSet<TermResult> TermResults { get; }
+    DbSet<YearResult> YearResults { get; }
     DbSet<SMS.Domain.Entities.Students.MessageThread> MessageThreads { get; }
     DbSet<SMS.Domain.Entities.Students.Message> Messages { get; }
     DbSet<SMS.Domain.Entities.Students.IssuedDocument> IssuedDocuments { get; }

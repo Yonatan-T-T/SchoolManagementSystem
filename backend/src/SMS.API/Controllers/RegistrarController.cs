@@ -139,12 +139,14 @@ public class RegistrarController : SmsControllerBase
     public async Task<ActionResult<StudentSummaryDto>> AdmitStudent([FromBody] AdmitStudentRequest request)
     {
         // The registrar never sees or sets a password: the account starts with an unguessable one and the student
-        // chooses their own from an emailed link.
+        // chooses their own from an emailed link. A school pupil may have no email (required in a university, checked
+        // by the command): they get a sign-in slip from the school office instead.
         string throwaway = "Aa1!" + Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         var result = await _mediator.Send(new AdmitStudentCommand(
             request.FirstName, request.LastName, request.Email, throwaway,
             request.PhoneNumber, request.NationalId, request.ProgramId, request.AdmissionDate, request.CurrentSemesterId));
-        await _mediator.Send(new SMS.Application.Features.Auth.Commands.RequestPasswordResetCommand(request.Email));
+        if (!string.IsNullOrWhiteSpace(request.Email))
+            await _mediator.Send(new SMS.Application.Features.Auth.Commands.RequestPasswordResetCommand(request.Email));
         return Ok(result);
     }
 
@@ -252,5 +254,5 @@ public record ConfigurePrerequisiteRequest(Guid PrerequisiteCourseId, Prerequisi
 public record ReviewGradeChangeRequest(bool Approved, string? Notes);
 public record PublishGradesRequest(Guid SemesterId);
 
-public record AdmitStudentRequest(string FirstName, string LastName, string Email, string? PhoneNumber, string? NationalId, Guid ProgramId, DateOnly AdmissionDate, Guid? CurrentSemesterId = null);
+public record AdmitStudentRequest(string FirstName, string LastName, string? Email, string? PhoneNumber, string? NationalId, Guid ProgramId, DateOnly AdmissionDate, Guid? CurrentSemesterId = null);
 public record AcademicHoldDto(Guid Id, string Reason, DateTime PlacedAtUtc);

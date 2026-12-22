@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using SMS.Application.Common.Exceptions;
+using SMS.Application.Common.Institution;
 using SMS.Application.Common.Interfaces;
 using SMS.Application.Features.Notifications;
 using SMS.Domain.Entities.Academics;
@@ -39,12 +40,14 @@ public class AttendanceHandlers :
     private readonly ISMSDbContext _db;
     private readonly INotifier _notifier;
     private readonly ICurrentUserService _current;
+    private readonly IInstitutionSettingsProvider _institution;
 
-    public AttendanceHandlers(ISMSDbContext db, INotifier notifier, ICurrentUserService current)
+    public AttendanceHandlers(ISMSDbContext db, INotifier notifier, ICurrentUserService current, IInstitutionSettingsProvider institution)
     {
         _db = db;
         _notifier = notifier;
         _current = current;
+        _institution = institution;
     }
 
     /// <summary>Only the section's own instructor (or a SuperAdmin) takes its attendance.</summary>
@@ -89,6 +92,15 @@ public class AttendanceHandlers :
         var existing = await _db.AttendanceRecords
             .Where(a => a.CourseSectionId == section.Id && a.SessionDate == request.Date).ToDictionaryAsync(a => a.StudentId, ct);
         var studentUsers = await _db.Students.Where(s => enrolled.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.UserId, ct);
+        // In a school, guardians are told of absences too; a university keeps student records to the student.
+        bool school = (await _institution.GetAsync(ct)).Mode == InstitutionMode.K12;
+        var markedIds = request.Marks.Select(m => m.StudentId).ToList();
+        var guardians = school
+            ? await _db.GuardianLinks.Where(l => markedIds.Contains(l.StudentId) && l.IsActive).Select(l => new { l.StudentId, l.GuardianUserId }).ToListAsync(ct)
+            : new();
+        var firstNames = school
+            ? await _db.Students.Where(s => markedIds.Contains(s.Id)).Select(s => new { s.Id, s.User.FirstName }).ToDictionaryAsync(s => s.Id, s => s.FirstName, ct)
+            : new();
 
         foreach (var m in request.Marks)
         {
@@ -103,9 +115,18 @@ public class AttendanceHandlers :
                 newlyAbsent = m.Status == AttendanceStatus.Absent;
                 _db.AttendanceRecords.Add(new AttendanceRecord(section.Id, m.StudentId, request.Date, m.Status, m.Note, request.InstructorUserId));
             }
-            if (newlyAbsent)
+            if (!newlyAbsent) continue;
+            if (!school)
+            {
                 _notifier.Notify(studentUsers[m.StudentId], "Marked absent",
                     $"You were marked absent in {section.Course.Code} on {request.Date:d MMM yyyy}. If this is a mistake, speak to your instructor.");
+                continue;
+            }
+            _notifier.Notify(studentUsers[m.StudentId], "Marked absent",
+                $"You were marked absent from {section.Course.Title} on {request.Date:d MMM yyyy}. If this is a mistake, speak to your teacher.");
+            foreach (var g in guardians.Where(g => g.StudentId == m.StudentId))
+                _notifier.Notify(g.GuardianUserId, "Absent from a lesson",
+                    $"{firstNames.GetValueOrDefault(m.StudentId)} was marked absent from {section.Course.Title} on {request.Date:d MMM yyyy}. If this is a mistake, please contact the school.");
         }
 
         await _db.SaveChangesAsync(ct);
@@ -114,8 +135,10 @@ public class AttendanceHandlers :
 
     public async Task<List<StudentAttendanceSummaryDto>> Handle(GetStudentAttendanceQuery request, CancellationToken ct)
     {
+        var schoolSemester = await SMS.Application.Features.Classes.ClassRules.SchoolListingSemesterAsync(_db, _institution, ct);
         var sections = await _db.Enrollments.AsNoTracking()
             .Where(e => e.StudentId == request.StudentId && e.Status == EnrollmentStatus.Enrolled)
+            .Where(e => schoolSemester == null || e.CourseSection.SemesterId == schoolSemester)
             .Select(e => new { e.CourseSectionId, e.CourseSection.Course.Code, e.CourseSection.Course.Title })
             .ToListAsync(ct);
         var ids = sections.Select(s => s.CourseSectionId).ToList();

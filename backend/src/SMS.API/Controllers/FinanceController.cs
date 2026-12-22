@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SMS.Application.Features.FinancePortal.Commands;
 using SMS.Application.Features.FinancePortal.DTOs;
 using SMS.Application.Features.FinancePortal.Queries;
+using SMS.Application.Features.SchoolFees;
 
 namespace SMS.API.Controllers;
 
@@ -116,6 +117,32 @@ public class FinanceController : SmsControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // ---------- K-12 monthly fees (refused in a university) ----------
+
+    [HttpGet("monthly-fees")]
+    public async Task<ActionResult<MonthlyFeesDto>> GetMonthlyFees([FromQuery] Guid? academicCalendarYearId) =>
+        Ok(await _mediator.Send(new GetMonthlyFeesQuery(academicCalendarYearId)));
+
+    [HttpPost("monthly-fees")]
+    [Authorize(Policy = SMS.Application.Common.Security.Policies.RequireFinanceManager)]
+    public async Task<ActionResult<Guid>> SetMonthlyFee([FromBody] SetMonthlyFeeCommand command) =>
+        Ok(await _mediator.Send(command));
+
+    [HttpGet("monthly-bills")]
+    public async Task<ActionResult<List<MonthBillDto>>> GetMonthBills([FromQuery] Guid academicCalendarYearId, [FromQuery] DateOnly month) =>
+        Ok(await _mediator.Send(new GetMonthBillsQuery(academicCalendarYearId, month)));
+
+    [HttpPost("monthly-bills/generate")]
+    [Authorize(Policy = SMS.Application.Common.Security.Policies.RequireFinanceManager)]
+    public async Task<ActionResult<MonthlyBillingResultDto>> GenerateMonthlyBills([FromBody] GenerateMonthlyBillsRequest request) =>
+        Ok(await _mediator.Send(new GenerateMonthlyBillsCommand(request.AcademicCalendarYearId, request.Month, request.DueDate, ActorId)));
+
+    [HttpPost("monthly-bills/late-fees")]
+    [Authorize(Policy = SMS.Application.Common.Security.Policies.RequireFinanceManager)]
+    public async Task<ActionResult<LateFeesResultDto>> ApplyLateFees() =>
+        Ok(await _mediator.Send(new ApplyLateFeesCommand(ActorId)));
 }
 
 public record GenerateInvoicesRequest(Guid SemesterId);
+public record GenerateMonthlyBillsRequest(Guid AcademicCalendarYearId, DateOnly Month, DateOnly? DueDate);

@@ -114,6 +114,29 @@ public class StudentController : ControllerBase
         return Ok(await _mediator.Send(new SMS.Application.Features.Attendance.GetStudentAttendanceQuery(targetId)));
     }
 
+    /// <summary>K-12: the pupil's class this year and their daily-register totals.</summary>
+    [HttpGet("{studentId}/class")]
+    public async Task<ActionResult<SMS.Application.Features.Classes.PupilClassStatusDto>> GetClass(string studentId)
+    {
+        Guid targetId = await ResolveStudentIdAsync(studentId);
+        return Ok(await _mediator.Send(new SMS.Application.Features.Classes.GetPupilClassQuery(targetId)));
+    }
+
+    /// <summary>K-12: the pupil's approved report cards (an empty list with a message while the school holds them for unpaid fees).</summary>
+    [HttpGet("{studentId}/report-cards")]
+    public async Task<ActionResult<SMS.Application.Features.SchoolResults.ReportCardListDto>> GetReportCards(string studentId)
+    {
+        Guid targetId = await ResolveStudentIdAsync(studentId);
+        return Ok(await _mediator.Send(new SMS.Application.Features.SchoolResults.ListReportCardsQuery(targetId)));
+    }
+
+    [HttpGet("{studentId}/report-cards/{semesterId:guid}")]
+    public async Task<ActionResult<SMS.Application.Features.SchoolResults.ReportCardDto>> GetReportCard(string studentId, Guid semesterId)
+    {
+        Guid targetId = await ResolveStudentIdAsync(studentId);
+        return Ok(await _mediator.Send(new SMS.Application.Features.SchoolResults.GetReportCardQuery(targetId, semesterId)));
+    }
+
     [HttpGet("{studentId}/degree-audit")]
     public async Task<ActionResult<SMS.Application.Features.DegreeAudit.DegreeAuditDto>> GetDegreeAudit(string studentId)
     {
@@ -393,7 +416,7 @@ public class StudentController : ControllerBase
         string storageUrl = await _fileStorageService.SaveFileAsync(stream, validation.SanitizedFileName!, $"deposit-slips/{targetId}");
 
         var paymentId = await _mediator.Send(new UploadDepositSlipCommand(
-            targetId, semesterId, request.Amount, request.Currency ?? "USD", request.BankReferenceNumber, storageUrl));
+            targetId, semesterId, request.Amount, request.Currency ?? SMS.Domain.ValueObjects.Money.DefaultCurrency, request.BankReferenceNumber, storageUrl));
         return Ok(paymentId);
     }
 

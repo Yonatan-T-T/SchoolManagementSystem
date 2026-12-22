@@ -19,6 +19,11 @@ public static class ExceptionPolicy
                 "Forbidden",
                 fae.Message),
 
+            FeatureUnavailableException fue => (
+                404,
+                "Not Available",
+                fue.Message),
+
             ExamTimeExpiredException etee => (
                 409,
                 "Exam Time Expired",

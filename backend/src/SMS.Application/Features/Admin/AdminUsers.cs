@@ -14,8 +14,10 @@ using ValidationException = SMS.Application.Common.Exceptions.ValidationExceptio
 namespace SMS.Application.Features.Admin;
 
 public record AdminUserDto(
-    Guid Id, string Email, string FullName, IReadOnlyList<string> Roles,
-    bool IsActive, bool IsMfaEnabled, bool IsLockedOut, DateTime? LastLoginAtUtc);
+    Guid Id, string? Email, string FullName, IReadOnlyList<string> Roles,
+    bool IsActive, bool IsMfaEnabled, bool IsLockedOut, DateTime? LastLoginAtUtc,
+    // A guardian's phone number (+251...) when they sign in with it instead of an email.
+    string? Username = null);
 
 public record DepartmentOptionDto(Guid Id, string Code, string Name);
 
@@ -91,7 +93,7 @@ public class AdminUserHandlers :
 
     private static AdminUserDto ToDto(User u, DateTime now) => new(
         u.Id, u.Email, u.FullName, u.UserRoles.Select(r => r.Role.Name).OrderBy(n => n).ToList(),
-        u.IsActive, u.IsMfaEnabled, u.IsLockedOut(now), u.LastLoginAtUtc);
+        u.IsActive, u.IsMfaEnabled, u.IsLockedOut(now), u.LastLoginAtUtc, u.Username);
 
     private IQueryable<User> Users => _db.Users.Include(u => u.UserRoles).ThenInclude(r => r.Role);
 
@@ -107,7 +109,7 @@ public class AdminUserHandlers :
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             string t = request.Search.Trim().ToLowerInvariant();
-            q = q.Where(u => u.Email.ToLower().Contains(t) || u.FirstName.ToLower().Contains(t) || u.LastName.ToLower().Contains(t));
+            q = q.Where(u => (u.Email != null && u.Email.Contains(t)) || (u.Username != null && u.Username.ToLower().Contains(t)) || u.FirstName.ToLower().Contains(t) || u.LastName.ToLower().Contains(t));
         }
         var now = DateTime.UtcNow;
         var page = await q.OrderBy(u => u.Email).ThenBy(u => u.Id).ToPagedAsync(request.Page, ct);

@@ -15,6 +15,8 @@ public interface ITotpService
     string GenerateCurrentCode(string secret);
     string GenerateQrCodeUri(string email, string secret, string issuer = "UniversitySMS");
     bool VerifyCode(string secret, string code, int allowedDriftSteps = 1);
+    /// <summary>Like <see cref="VerifyCode"/>, but returns the matched 30-second time-step (null if the code is wrong), for replay protection.</summary>
+    long? VerifyCodeStep(string secret, string code, int allowedDriftSteps = 1);
 }
 
 public interface IJwtTokenService

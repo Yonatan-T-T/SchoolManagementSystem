@@ -3,6 +3,7 @@ using SMS.Application.Features.Auth.DTOs;
 
 namespace SMS.Application.Features.Auth.Commands;
 
+/// <param name="Email">What the person typed to sign in: an email, a pupil's student ID or a guardian's phone number.</param>
 public record LoginCommand(
     string Email,
     string Password,
@@ -33,3 +34,9 @@ public record ChangePasswordCommand(string CurrentPassword, string NewPassword) 
 public record RequestPasswordResetCommand(string Email) : IRequest<bool>;
 
 public record ResetPasswordCommand(string Token, string NewPassword) : IRequest<bool>;
+
+/// <summary>
+/// First sign-in with the one-time password from a school sign-in slip: the person chooses their own password. They then sign in
+/// with it as usual.
+/// </summary>
+public record CompleteFirstSignInCommand(string Login, string OneTimePassword, string NewPassword) : IRequest<bool>;
