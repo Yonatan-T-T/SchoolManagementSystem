@@ -9,28 +9,33 @@ import {
   getApiErrorMessage,
   type AdminUserDto,
   type StaffRoleName,
+  useInstitution,
 } from "@sms/api-client";
 import { DataTable, dateTime } from "../components/bits";
 
 const ROLES: StaffRoleName[] = ["Teacher", "Registrar", "Secretary", "Cashier", "FinanceOfficer", "FinanceDirector", "DepartmentHead", "Dean", "AcademicVP", "SuperAdmin"];
 const NEEDS_DEPT: StaffRoleName[] = ["Teacher", "DepartmentHead", "Dean"];
 
-const RolePicker: React.FC<{ value: StaffRoleName[]; onChange: (v: StaffRoleName[]) => void }> = ({ value, onChange }) => (
+const RolePicker: React.FC<{ value: StaffRoleName[]; onChange: (v: StaffRoleName[]) => void }> = ({ value, onChange }) => {
+  const institution = useInstitution();
+  return (
   <div className="flex flex-wrap gap-2">
     {ROLES.map((r) => {
       const on = value.includes(r);
       return (
         <label key={r} className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs ${on ? "border-primary-600 bg-primary-50 text-primary-800 dark:bg-primary-950 dark:text-primary-200" : "border-slate-300 dark:border-slate-700"}`}>
           <input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== r) : [...value, r])} />
-          {r}
+          {institution.roleLabel(r)}
         </label>
       );
     })}
   </div>
-);
+  );
+};
 
 export const AdminUsersPage: React.FC = () => {
   const { toast } = useToast();
+  const institution = useInstitution();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -79,8 +84,8 @@ export const AdminUsersPage: React.FC = () => {
           paging={{ page, total: users.data?.total ?? 0, onPage: setPage }}
           rowKey={(u) => u.id}
           columns={[
-            { header: "Person", cell: (u) => (<><span className="font-medium">{u.fullName}</span><br /><span className="text-xs text-slate-500">{u.email}</span></>) },
-            { header: "Roles", cell: (u) => <span className="space-x-1">{u.roles.map((r) => <Badge key={r} variant="neutral">{r}</Badge>)}</span> },
+            { header: "Person", cell: (u) => (<><span className="font-medium">{u.fullName}</span><br /><span className="text-xs text-slate-500">{u.email ?? u.username ?? "No email"}</span></>) },
+            { header: "Roles", cell: (u) => <span className="space-x-1">{u.roles.map((r) => <Badge key={r} variant="neutral">{institution.roleLabel(r)}</Badge>)}</span> },
             { header: "Status", cell: (u) => (
               <span className="space-x-1">
                 <Badge variant={u.isActive ? "success" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>

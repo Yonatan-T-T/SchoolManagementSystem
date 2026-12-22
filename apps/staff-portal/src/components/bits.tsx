@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { Badge, Button } from "@sms/ui";
 import { PAGE_SIZE } from "@sms/api-client";
 
-export const money = (n: number | undefined | null, currency = "USD") =>
+export const money = (n: number | undefined | null, currency = "ETB") =>
   new Intl.NumberFormat(undefined, { style: "currency", currency }).format(n ?? 0);
 
 export const dateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
